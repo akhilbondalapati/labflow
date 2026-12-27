@@ -1,0 +1,40 @@
+"""Application factory. Run with: uvicorn --factory app.main:create_app"""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from app import __version__
+from app.api import health
+from app.core.config import Settings
+from app.core.database import build_engine
+from app.core.errors import register_error_handlers
+from app.core.logging import configure_logging
+from app.core.middleware import RequestContextMiddleware
+from app.schemas.errors import ErrorResponse
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or Settings()  # filled from the environment
+    configure_logging(settings.log_level)
+    engine = build_engine(settings)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        yield
+        engine.dispose()
+
+    app = FastAPI(
+        title="LabFlow API",
+        version=__version__,
+        description="Operational analytics over synthetic laboratory data.",
+        lifespan=lifespan,
+        responses={422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
+    )
+    app.state.settings = settings
+    app.state.engine = engine
+    app.add_middleware(RequestContextMiddleware)
+    register_error_handlers(app)
+    app.include_router(health.router)
+    return app
