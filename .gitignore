@@ -1,0 +1,33 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Node
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Generated data, model caches and database volumes (never committed)
+/data/
+/models/
+*.parquet
+*.dump
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.log
