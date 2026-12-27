@@ -1,0 +1,52 @@
+name: ${COMPOSE_PROJECT_NAME:-labflow}
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-labflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env first}
+      POSTGRES_DB: ${POSTGRES_DB:-labflow}
+      TZ: UTC
+    # Docker gives /dev/shm 64 MB by default, which parallel queries can exceed.
+    shm_size: 256mb
+    ports: ["127.0.0.1:${DB_PORT:-5433}:5432"]
+    volumes:
+      # PostgreSQL 18 images keep data in a versioned directory below this path.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # -h forces TCP. The socket also answers during first-run setup, before the server
+      # accepts real connections.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+
+  api:
+    build: ./backend
+    environment:
+      LABFLOW_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-labflow}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-labflow}
+      LABFLOW_ENVIRONMENT: ${LABFLOW_ENVIRONMENT:-development}
+      LABFLOW_LOG_LEVEL: ${LABFLOW_LOG_LEVEL:-INFO}
+    ports: ["127.0.0.1:${API_PORT:-8001}:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+    develop:
+      # Used by `make watch`: copies edits into the running container and restarts it.
+      watch:
+        - { action: sync+restart, path: ./backend/app, target: /srv/app }
+        - { action: rebuild, path: ./backend/uv.lock }
+
+  web:
+    build: ./frontend
+    ports: ["127.0.0.1:${WEB_PORT:-8081}:8080"]
+    depends_on:
+      api: { condition: service_healthy }
+    develop:
+      watch:
+        - { action: rebuild, path: ./frontend/src }
+        - { action: rebuild, path: ./frontend/package-lock.json }
+
+volumes:
+  db-data:

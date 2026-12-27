@@ -1,0 +1,65 @@
+# Architecture
+
+This page describes what exists today. Planned components are listed in
+[DEVELOPMENT.md](../DEVELOPMENT.md) and are added here when they are built.
+
+## Overview
+
+LabFlow is a modular monolith: one FastAPI service, one PostgreSQL database and one React
+frontend. [ADR 0001](adr/0001-modular-monolith.md) explains why.
+
+```mermaid
+flowchart LR
+    browser[Browser] -->|"127.0.0.1:8081"| web["web<br/>nginx + React bundle"]
+    web -->|"/api, /health, /ready"| api["api<br/>FastAPI + Uvicorn"]
+    api -->|"connection pool"| db[("db<br/>PostgreSQL 18")]
+```
+
+The browser only ever calls its own origin, and nginx (or Vite in development) forwards API
+paths. The API therefore needs no CORS configuration.
+
+## API request lifecycle
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant M as RequestContextMiddleware
+    participant R as FastAPI route
+    participant P as Connection pool
+    C->>M: request, optional X-Request-ID
+    M->>M: accept a safe ID or generate one
+    M->>R: run the route in a worker thread
+    R->>P: check out a connection
+    P-->>R: rows, or an error within a time limit
+    alt success or expected error
+        R-->>M: JSON body or error envelope
+    else unexpected exception
+        R-->>M: exception
+        M->>M: log the traceback, build a 500 envelope
+    end
+    M-->>C: response with X-Request-ID
+    M->>M: write one JSON access log line
+```
+
+- **Errors** always have the shape `{"error": {code, message, details, request_id}}`. The
+  request ID in a user's error message finds the matching log lines.
+- **Every database wait has a limit**: pool checkout (5 s), connecting (3 s) and each
+  statement (10 s). A slow database causes errors, not a pile-up of stuck threads.
+- **Sessions use UTC**, so timestamps never depend on the server's locale.
+
+## Liveness and readiness
+
+| Endpoint | Question | Uses the database | When it fails |
+|---|---|---|---|
+| `/health` | Is the process running? | No | The container should be restarted |
+| `/ready` | Can it serve requests? | Yes | Traffic should stop until it recovers |
+
+If liveness checked the database, a database outage would also restart healthy API
+containers. Successful probes are logged at DEBUG level so they do not drown real traffic.
+
+## Configuration
+
+Settings come from `LABFLOW_*` environment variables and are validated at startup
+([config.py](../backend/app/core/config.py)). The database URL has no default, so a
+misconfigured service stops at once. Passwords are kept out of validation errors and logs,
+and tests check both.

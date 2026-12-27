@@ -1,0 +1,46 @@
+.DEFAULT_GOAL := help
+.PHONY: help setup up down watch logs dev-api dev-web check lint test test-unit build
+
+help: ## Show this help
+	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
+
+setup: ## Create .env and install backend and frontend dependencies
+	@test -f .env || cp .env.example .env
+	cd backend && uv sync --locked
+	cd frontend && npm ci
+
+up: ## Build and start the full stack, then wait until it is healthy
+	docker compose up --build --detach --wait
+
+down: ## Stop the stack and keep the database volume
+	docker compose down
+
+watch: ## Run the stack and apply source edits as they are saved
+	docker compose watch
+
+logs: ## Follow logs from all services
+	docker compose logs --follow
+
+dev-api: ## Run the API on the host with reload (stop the api container first)
+	docker compose up --detach --wait db
+	cd backend && uv run --env-file ../.env uvicorn --factory app.main:create_app --reload --port 8001
+
+dev-web: ## Run the frontend on the host with hot reload, at localhost:5174
+	cd frontend && npm run dev
+
+check: lint test build ## Run everything CI runs, except the container job
+
+lint: ## Lint and type-check both projects
+	cd backend && uv run ruff format --check . && uv run ruff check . && uv run mypy
+	cd frontend && npm run lint && npm run typecheck
+
+test: ## Run all tests with backend coverage (starts the database)
+	docker compose up --detach --wait db
+	cd backend && uv run pytest --cov
+	cd frontend && npm test
+
+test-unit: ## Run only the backend tests that need no database
+	cd backend && uv run pytest -m "not integration"
+
+build: ## Build the production frontend bundle
+	cd frontend && npm run build
