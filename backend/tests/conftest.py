@@ -7,7 +7,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
-from sqlalchemy.engine import make_url
+from sqlalchemy.engine import URL, make_url
 
 from app.core.config import Settings
 from app.core.logging import JsonFormatter
@@ -51,26 +51,27 @@ def offline_client(offline_app: FastAPI) -> Iterator[TestClient]:
         yield client
 
 
+def recreate_database(url: URL) -> None:
+    """Replace a test database with an empty one."""
+    name = url.database or ""
+    if not name.endswith("_test") or not name.replace("_", "").isalnum():
+        pytest.exit(f"refusing to replace {name!r}: the name must end in _test")
+    admin = create_engine(url.set(database="postgres"), isolation_level="AUTOCOMMIT")
+    with admin.connect() as connection:
+        connection.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
+        connection.execute(text(f'CREATE DATABASE "{name}"'))
+    admin.dispose()
+
+
 @pytest.fixture(scope="session")
 def database_url() -> str:
-    """URL of a dedicated test database, created on first use.
+    """URL of an empty database that exists only for the tests.
 
     A missing server is an error rather than a skip, so integration tests can never pass
     by not running. Use `-m "not integration"` to leave them out deliberately.
     """
     url = make_url(os.environ.get("LABFLOW_TEST_DATABASE_URL", DEFAULT_TEST_URL))
-    name = url.database or ""
-    if not name.endswith("_test") or not name.replace("_", "").isalnum():
-        pytest.exit(f"refusing to run tests against {name!r}: the name must end in _test")
-
-    admin = create_engine(url.set(database="postgres"), isolation_level="AUTOCOMMIT")
-    with admin.connect() as connection:
-        exists = connection.scalar(
-            text("SELECT 1 FROM pg_database WHERE datname = :name"), {"name": name}
-        )
-        if not exists:
-            connection.execute(text(f'CREATE DATABASE "{name}"'))
-    admin.dispose()
+    recreate_database(url)
     return url.render_as_string(hide_password=False)
 
 
