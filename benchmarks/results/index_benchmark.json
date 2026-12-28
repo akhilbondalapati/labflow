@@ -1,0 +1,337 @@
+{
+  "date": "2026-12-28",
+  "environment": {
+    "where": "local, PostgreSQL in Docker, warm cache",
+    "cpu": "Apple M3 Pro",
+    "postgresql": "18.7",
+    "settings": "image defaults"
+  },
+  "test_results_rows": 1031367,
+  "table_mb": {
+    "test_results": 132.0,
+    "samples": 25.1,
+    "rejected_records": 8.2
+  },
+  "runs_per_measurement": 9,
+  "queries": {
+    "daily_workload": {
+      "none": {
+        "median_ms": 29.07,
+        "min_ms": 27.86,
+        "max_ms": 30.81,
+        "buffers": 16883,
+        "scans": [
+          "Seq Scan"
+        ]
+      },
+      "arrived": {
+        "index": "test_results (arrived_at)",
+        "size_mb": 15.58,
+        "median_ms": 9.56,
+        "min_ms": 9.03,
+        "max_ms": 10.2,
+        "buffers": 29360,
+        "scans": [
+          "Index Scan"
+        ]
+      },
+      "lab_arrived": {
+        "index": "test_results (laboratory_id, arrived_at)",
+        "size_mb": 18.98,
+        "median_ms": 2.58,
+        "min_ms": 2.47,
+        "max_ms": 2.73,
+        "buffers": 1446,
+        "scans": [
+          "Bitmap Heap Scan",
+          "Bitmap Index Scan"
+        ]
+      },
+      "lab_arrived_covering": {
+        "index": "test_results (laboratory_id, arrived_at) INCLUDE (department_id)",
+        "size_mb": 39.95,
+        "median_ms": 1.83,
+        "min_ms": 1.79,
+        "max_ms": 1.92,
+        "buffers": 58,
+        "scans": [
+          "Index Only Scan"
+        ]
+      },
+      "times_brin": {
+        "index": "test_results USING brin (arrived_at, completed_at) WITH (pages_per_range = 32)",
+        "size_mb": 0.04,
+        "median_ms": 6.79,
+        "min_ms": 6.59,
+        "max_ms": 8.0,
+        "buffers": 1476,
+        "scans": [
+          "Bitmap Heap Scan",
+          "Bitmap Index Scan"
+        ]
+      }
+    },
+    "department_throughput": {
+      "none": {
+        "median_ms": 26.79,
+        "min_ms": 26.09,
+        "max_ms": 32.03,
+        "buffers": 16959,
+        "scans": [
+          "Seq Scan"
+        ]
+      },
+      "completed": {
+        "index": "test_results (completed_at)",
+        "size_mb": 21.98,
+        "median_ms": 7.68,
+        "min_ms": 6.71,
+        "max_ms": 12.47,
+        "buffers": 1692,
+        "scans": [
+          "Index Scan"
+        ]
+      },
+      "lab_completed": {
+        "index": "test_results (laboratory_id, completed_at)",
+        "size_mb": 30.95,
+        "median_ms": 2.65,
+        "min_ms": 2.14,
+        "max_ms": 3.11,
+        "buffers": 1460,
+        "scans": [
+          "Bitmap Heap Scan",
+          "Bitmap Index Scan"
+        ]
+      },
+      "lab_department_completed": {
+        "index": "test_results (laboratory_id, department_id, completed_at)",
+        "size_mb": 30.99,
+        "median_ms": 0.81,
+        "min_ms": 0.79,
+        "max_ms": 0.84,
+        "buffers": 22,
+        "scans": [
+          "Index Only Scan"
+        ]
+      },
+      "times_brin": {
+        "index": "test_results USING brin (arrived_at, completed_at) WITH (pages_per_range = 32)",
+        "size_mb": 0.04,
+        "median_ms": 5.9,
+        "min_ms": 5.7,
+        "max_ms": 5.95,
+        "buffers": 1476,
+        "scans": [
+          "Bitmap Heap Scan",
+          "Bitmap Index Scan"
+        ]
+      }
+    },
+    "turnaround_distribution": {
+      "none": {
+        "median_ms": 29.2,
+        "min_ms": 28.78,
+        "max_ms": 30.98,
+        "buffers": 16957,
+        "scans": [
+          "Seq Scan"
+        ]
+      },
+      "completed": {
+        "index": "test_results (completed_at)",
+        "size_mb": 21.98,
+        "median_ms": 11.5,
+        "min_ms": 10.71,
+        "max_ms": 12.93,
+        "buffers": 1692,
+        "scans": [
+          "Index Scan"
+        ]
+      },
+      "lab_completed": {
+        "index": "test_results (laboratory_id, completed_at)",
+        "size_mb": 30.95,
+        "median_ms": 6.01,
+        "min_ms": 4.94,
+        "max_ms": 6.88,
+        "buffers": 1460,
+        "scans": [
+          "Bitmap Heap Scan",
+          "Bitmap Index Scan"
+        ]
+      },
+      "lab_department_completed": {
+        "index": "test_results (laboratory_id, department_id, completed_at)",
+        "size_mb": 30.99,
+        "median_ms": 4.78,
+        "min_ms": 4.71,
+        "max_ms": 5.15,
+        "buffers": 1480,
+        "scans": [
+          "Bitmap Heap Scan",
+          "Bitmap Index Scan"
+        ]
+      },
+      "lab_completed_covering": {
+        "index": "test_results (laboratory_id, completed_at) INCLUDE (department_id, arrived_at)",
+        "size_mb": 48.8,
+        "median_ms": 4.18,
+        "min_ms": 3.95,
+        "max_ms": 4.26,
+        "buffers": 70,
+        "scans": [
+          "Index Only Scan"
+        ]
+      },
+      "times_brin": {
+        "index": "test_results USING brin (arrived_at, completed_at) WITH (pages_per_range = 32)",
+        "size_mb": 0.04,
+        "median_ms": 8.99,
+        "min_ms": 8.57,
+        "max_ms": 9.18,
+        "buffers": 1476,
+        "scans": [
+          "Bitmap Heap Scan",
+          "Bitmap Index Scan"
+        ]
+      }
+    },
+    "turnaround_joining_samples": {
+      "times_brin": {
+        "median_ms": 15.11,
+        "min_ms": 14.95,
+        "max_ms": 15.38,
+        "buffers": 34217,
+        "scans": [
+          "Bitmap Heap Scan",
+          "Bitmap Index Scan",
+          "Index Only Scan"
+        ]
+      }
+    },
+    "instrument_run_times": {
+      "none": {
+        "median_ms": 29.43,
+        "min_ms": 26.98,
+        "max_ms": 59.75,
+        "buffers": 16973,
+        "scans": [
+          "Seq Scan"
+        ]
+      },
+      "instrument_completed": {
+        "index": "test_results (instrument_id, completed_at)",
+        "size_mb": 31.03,
+        "median_ms": 1.45,
+        "min_ms": 1.17,
+        "max_ms": 2.14,
+        "buffers": 1020,
+        "scans": [
+          "Bitmap Heap Scan",
+          "Bitmap Index Scan"
+        ]
+      },
+      "times_brin": {
+        "index": "test_results USING brin (arrived_at, completed_at) WITH (pages_per_range = 32)",
+        "size_mb": 0.04,
+        "median_ms": 6.29,
+        "min_ms": 6.16,
+        "max_ms": 6.41,
+        "buffers": 1476,
+        "scans": [
+          "Bitmap Heap Scan",
+          "Bitmap Index Scan"
+        ]
+      }
+    },
+    "open_work": {
+      "none": {
+        "median_ms": 28.07,
+        "min_ms": 27.59,
+        "max_ms": 31.55,
+        "buffers": 16883,
+        "scans": [
+          "Seq Scan"
+        ]
+      },
+      "open_partial": {
+        "index": "test_results (laboratory_id, department_id) WHERE status IN ('queued', 'in_progress')",
+        "size_mb": 0.02,
+        "median_ms": 0.02,
+        "min_ms": 0.02,
+        "max_ms": 0.03,
+        "buffers": 2,
+        "scans": [
+          "Index Scan"
+        ]
+      }
+    },
+    "sample_detail": {
+      "none": {
+        "median_ms": 21.25,
+        "min_ms": 20.83,
+        "max_ms": 22.78,
+        "buffers": 16883,
+        "scans": [
+          "Seq Scan"
+        ]
+      },
+      "sample": {
+        "index": "test_results (sample_id)",
+        "size_mb": 15.68,
+        "median_ms": 0.02,
+        "min_ms": 0.01,
+        "max_ms": 0.04,
+        "buffers": 4,
+        "scans": [
+          "Index Scan"
+        ]
+      }
+    },
+    "rejections_by_day": {
+      "none": {
+        "median_ms": 2.91,
+        "min_ms": 1.38,
+        "max_ms": 8.69,
+        "buffers": 1043,
+        "scans": [
+          "Seq Scan"
+        ]
+      },
+      "occurred": {
+        "index": "rejected_records (occurred_at)",
+        "size_mb": 0.53,
+        "median_ms": 0.58,
+        "min_ms": 0.56,
+        "max_ms": 0.65,
+        "buffers": 98,
+        "scans": [
+          "Index Scan"
+        ]
+      }
+    },
+    "yearly_workload": {
+      "none": {
+        "median_ms": 273.58,
+        "min_ms": 250.81,
+        "max_ms": 356.67,
+        "buffers": 16883,
+        "scans": [
+          "Seq Scan"
+        ]
+      },
+      "covering": {
+        "index": "test_results (arrived_at) INCLUDE (laboratory_id, department_id)",
+        "size_mb": 31.03,
+        "median_ms": 224.89,
+        "min_ms": 215.53,
+        "max_ms": 259.8,
+        "buffers": 16883,
+        "scans": [
+          "Seq Scan"
+        ]
+      }
+    }
+  }
+}

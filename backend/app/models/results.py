@@ -105,6 +105,23 @@ class TestResult(Base):
         ),
         # PostgreSQL sorts NaN above infinity, so this excludes NaN as well.
         CheckConstraint("value > '-Infinity' AND value < 'Infinity'", name="value_finite"),
+        # Results arrive almost in time order, so neighbouring blocks cover a narrow period. A
+        # BRIN index stores only each block range's limits. See docs/DATABASE.md for timings.
+        Index(
+            "ix_test_results_times",
+            "arrived_at",
+            "completed_at",
+            postgresql_using="brin",
+            postgresql_with={"pages_per_range": 32, "autosummarize": True},
+        ),
+        # Very few results are open at any moment, so this index stays tiny.
+        Index(
+            "ix_test_results_open",
+            "laboratory_id",
+            "department_id",
+            postgresql_where=text("status IN ('queued', 'in_progress')"),
+        ),
+        Index("ix_test_results_sample", "sample_id"),
     )
     __test__ = False  # Not a pytest class, despite the name.
 

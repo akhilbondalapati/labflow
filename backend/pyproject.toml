@@ -22,7 +22,7 @@ file_template = "%%(rev)s_%%(slug)s"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = [".", "../benchmarks"]
 addopts = "-ra --strict-markers --strict-config"
 markers = ["integration: needs a running PostgreSQL server"]
 filterwarnings = ["error"]
@@ -51,7 +51,8 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "PT", "RUF", "S", "ASYNC",
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["app", "migrations", "tests"]
+mypy_path = "../benchmarks"
+files = ["app", "migrations", "tests", "../benchmarks"]
 
 [dependency-groups]
 dev = [
