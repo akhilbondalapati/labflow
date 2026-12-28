@@ -18,6 +18,21 @@ flowchart LR
 The browser only ever calls its own origin, and nginx (or Vite in development) forwards API
 paths. The API therefore needs no CORS configuration.
 
+## Synthetic data
+
+```mermaid
+flowchart LR
+    plan["Plan<br/>anomalies, reagent batches"] --> lab["Simulate<br/>demand, queues, measurements"]
+    lab --> damage["Damage<br/>duplicates, bad fields, late rows"]
+    damage --> source[("source/<br/>what LabFlow ingests")]
+    damage --> truth[("ground_truth/<br/>answer key")]
+    truth -.->|"evaluation only"| evaluation["Model and pipeline evaluation"]
+```
+
+The generator is a separate Python project that the API cannot import.
+[ADR 0004](adr/0004-separate-simulator.md) explains why, and
+[SIMULATION.md](SIMULATION.md) covers how it works.
+
 ## API request lifecycle
 
 ```mermaid
