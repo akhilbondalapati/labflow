@@ -223,6 +223,7 @@ class Origin:
 
     laboratory_id: int | None
     department_id: int | None
+    instrument_id: int | None
     occurred_at: datetime | None
 
 
@@ -230,8 +231,10 @@ def find_origin(row: Mapping[str, str], catalog: Catalog) -> Origin:
     """Without this, a department that sends damaged rows would not show up in the rates."""
     order = ("arrived_at", "collected_at", "started_at", "completed_at")
     moments = (parse_time(row.get(name, "")) for name in order)
+    instrument = catalog.instruments.get(row.get("instrument_id", ""))
     return Origin(
         catalog.laboratories.get(row.get("laboratory_id", "")),
         catalog.departments.get(row.get("department", "")),
+        instrument.id if instrument else None,
         next((moment for moment in moments if moment), None),
     )
