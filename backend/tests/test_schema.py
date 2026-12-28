@@ -149,6 +149,8 @@ CHECKS: list[tuple[str, str, Values]] = [
     ("source_format_known", "ingestion_runs", {"source_format": "xlsx"}),
     ("source_sha256_valid", "ingestion_runs", {"source_sha256": "A" * 64}),
     ("counts_not_negative", "ingestion_runs", {"accepted": 1, "rejected": -1}),
+    ("effort_not_negative", "ingestion_runs", {"attempts": -1}),
+    ("effort_not_negative", "ingestion_runs", {"active_seconds": -0.1}),
     ("counts_balance", "ingestion_runs", {"received": 10, "accepted": 8, "rejected": 1}),
     ("times_match_status", "ingestion_runs", {"status": "running"}),
     ("times_match_status", "ingestion_runs", {"status": "succeeded", "started_at": T0}),

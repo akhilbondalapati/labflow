@@ -10,7 +10,7 @@ from psycopg.errors import CheckViolation
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.exc import IntegrityError
 
-from app.ingestion import pipeline
+from app.ingestion import loading, pipeline
 from app.ingestion.__main__ import main
 from app.ingestion.catalog import (
     DEFAULT_CATALOG,
@@ -183,31 +183,50 @@ def test_ingesting_a_file_again_adds_nothing(db: Engine, source: Path) -> None:
     assert query(db, "SELECT * FROM test_results ORDER BY id") == results
 
 
-def test_a_broken_file_fails_its_run_but_keeps_complete_batches(db: Engine, tmp_path: Path) -> None:
-    path = tmp_path / "rows.json"
+def test_a_broken_file_keeps_complete_batches_and_does_not_stop_others(
+    db: Engine, tmp_path: Path
+) -> None:
+    path = tmp_path / "1.json"
     path.write_text(f"[{json.dumps(DONE)}, {json.dumps(row(**NEXT))}, {{")
-    with pytest.raises(SourceError):
-        list(ingest(db, [path], batch_size=1))
-    columns = "SELECT status, received, accepted, last_line, error FROM ingestion_runs"
+    write(tmp_path / "2.jsonl", [row(record_id="REC-3")])
     message = "record 3 is not valid JSON, or is too long"
-    assert query(db, columns) == [("failed", 2, 2, 2, message)]
-    # A failed run does not count as done, so the repaired file is not skipped.
+    for attempt in (1, 2):
+        broken, other = ingest(db, [tmp_path], batch_size=1)
+        assert (broken.error, counts(broken)) == (message, (2, 2, 0, 0))
+        assert other.skipped == (attempt == 2)
+        columns = "SELECT status, received, accepted, last_line, error, attempts"
+        runs = query(db, f"{columns} FROM ingestion_runs WHERE source_name = '1.json'")
+        assert runs == [("failed", 2, 2, 2, message, attempt)]
+    # The repaired file is another file, so it starts from its first record.
     path.write_text(json.dumps([DONE, row(**NEXT)]))
-    assert [counts(run) for run in ingest(db, [path])] == [(2, 0, 0, 2)]
+    (repaired,) = ingest(db, [path])
+    assert (repaired.resumed_after, counts(repaired)) == (None, (2, 0, 0, 2))
+
+
+def test_a_file_read_as_the_wrong_format_starts_over(db: Engine, source: Path) -> None:
+    """Its line numbers mean something else then, so continuing after one would lose rows."""
+    lines = write(source, [json.dumps([DONE]), json.dumps([DONE])])
+    array = source.with_suffix(".json")
+    array.write_bytes(lines.read_bytes())
+    assert [run.error for run in ingest(db, [array], batch_size=1)] == [
+        "there is more text after the JSON array"
+    ]
+    (summary,) = ingest(db, [lines])
+    assert (summary.resumed_after, counts(summary)) == (None, (2, 0, 2, 0))
 
 
 def test_a_database_error_rolls_back_its_whole_batch(
     db: Engine, source: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """If a bug let a bad row through, the constraint stops it and nothing is half stored."""
-    store = pipeline._store_records
+    store = loading.store_records
 
-    def broken(connection: Any, run_id: int, accepted: Any, stored: Any) -> None:
-        store(connection, run_id, accepted, stored)
-        if "REC-2" in accepted:
+    def broken(connection: Any, run_id: int, records: Any, stored: Any) -> None:
+        store(connection, run_id, records, stored)
+        if "REC-2" in {record.record_id for record in records}:
             connection.execute(text("UPDATE test_results SET value = 'NaN'"))
 
-    monkeypatch.setattr(pipeline, "_store_records", broken)
+    monkeypatch.setattr(loading, "store_records", broken)
     rows = [DONE, row(record_id="REC-9", unit="??"), row(**NEXT), row(record_id="REC-3", unit="?")]
     with pytest.raises(IntegrityError):
         load(db, source, rows, batch_size=2)
@@ -215,6 +234,28 @@ def test_a_database_error_rolls_back_its_whole_batch(
     assert query(db, columns) == [("failed", 2, 1, 1, 2, CheckViolation.__name__)]
     assert query(db, "SELECT source_record_id FROM test_results") == [("REC-1",)]
     assert query(db, "SELECT source_line FROM rejected_records") == [(2,)]
+
+    # Once the cause is fixed, the same call continues the run.
+    monkeypatch.undo()
+    (summary,) = ingest(db, [source])
+    assert (summary.resumed_after, counts(summary)) == (2, (4, 2, 2, 0))
+    assert summary.reasons == {"unknown_unit": 2}
+    attempts = "SELECT status, attempts, error, active_seconds > 0 FROM ingestion_runs"
+    assert query(db, attempts) == [("succeeded", 2, None, True)]
+
+
+def test_rows_are_never_stored_without_the_position_to_continue_from(
+    db: Engine, source: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*_: Any) -> None:
+        raise RuntimeError
+
+    monkeypatch.setattr(pipeline, "_save_progress", broken)
+    with pytest.raises(RuntimeError):
+        load(db, source, [DONE, row(**NEXT, unit="??")])
+    assert query(db, "SELECT last_line, error FROM ingestion_runs") == [(0, "RuntimeError")]
+    for table in ("samples", "test_results", "rejected_records"):
+        assert query(db, f"SELECT count(*) FROM {table}") == [(0,)]  # noqa: S608
 
 
 def test_only_one_ingestion_runs_at_a_time(db: Engine, source: Path) -> None:

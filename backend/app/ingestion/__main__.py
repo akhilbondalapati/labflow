@@ -5,12 +5,12 @@ import sys
 from pathlib import Path
 
 from pydantic import ValidationError
-from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import Settings
 from app.core.logging import configure_logging
 from app.ingestion.catalog import DEFAULT_CATALOG, CatalogError, read_catalog, store_catalog
 from app.ingestion.pipeline import (
+    DATABASE_ERRORS,
     DEFAULT_BATCH_SIZE,
     IngestionBusyError,
     RunSummary,
@@ -36,7 +36,7 @@ def parse(arguments: list[str] | None) -> argparse.Namespace:
     files.add_argument("paths", type=Path, nargs="+", help="files, or folders of files")
     files.add_argument("--batch-size", type=positive, default=DEFAULT_BATCH_SIZE)
     files.add_argument(
-        "--again", action="store_true", help="also process files that were already ingested"
+        "--again", action="store_true", help="start over, even if a file was already ingested"
     )
     return parser.parse_args(arguments)
 
@@ -44,15 +44,20 @@ def parse(arguments: list[str] | None) -> argparse.Namespace:
 def describe(run: RunSummary) -> str:
     if run.skipped:
         return f"{run.source}: already ingested, skipped"
+    resumed = f"{run.source}: resumed after line {run.resumed_after}\n"
     text = (
+        f"{resumed if run.resumed_after is not None else ''}"
         f"{run.source}: {run.received:,} received = {run.accepted:,} accepted"
-        f" + {run.rejected:,} rejected + {run.duplicates:,} duplicates, in {run.seconds:.1f} s"
+        f" + {run.rejected:,} rejected + {run.duplicates:,} duplicates,"
+        f" in {run.seconds:.1f} s ({run.records_per_second:,.0f} records/s)"
+        f"{f'\n{run.source}: stopped: {run.error}' if run.error else ''}"
     )
     return "\n".join([text, *(f"  {n:>7,}  {reason}" for reason, n in run.reasons.most_common())])
 
 
 def main(arguments: list[str] | None = None) -> int:
     args = parse(arguments)
+    failed = False
     configure_logging("WARNING")  # The summary below is for people. Runs are in the database.
     try:
         engine = ingestion_engine(Settings())
@@ -68,17 +73,18 @@ def main(arguments: list[str] | None = None) -> int:
             else:
                 for run in ingest(engine, args.paths, args.batch_size, args.again):
                     print(describe(run), flush=True)
+                    failed = failed or run.error is not None
         finally:
             engine.dispose()
     except (CatalogError, SourceError, IngestionBusyError, ValidationError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
-    except SQLAlchemyError as error:
+    except DATABASE_ERRORS as error:
         # Its full text can contain rows and connection details.
         cause = getattr(error, "orig", None) or error
         print(f"error: database: {type(cause).__name__}", file=sys.stderr)
         return 1
-    return 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

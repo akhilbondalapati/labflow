@@ -83,6 +83,26 @@ def test_every_migration_reverses_completely(engine: Engine) -> None:
             before = after
 
 
+def test_runs_from_before_attempts_were_counted_get_one(engine: Engine) -> None:
+    with engine.begin() as connection:
+        config = alembic_config(connection)
+        command.upgrade(config, "0002")
+        connection.execute(
+            text("""
+            INSERT INTO ingestion_runs (source_name, source_format, source_sha256, status,
+                                        started_at, finished_at)
+            VALUES ('waiting', 'csv', repeat('0', 64), 'pending', NULL, NULL),
+                   ('killed', 'csv', repeat('0', 64), 'running', now(), NULL),
+                   ('done', 'csv', repeat('0', 64), 'succeeded', now(), now() + interval '9 s')
+            """)
+        )
+        command.upgrade(config, "0003")
+        runs = connection.execute(
+            text("SELECT source_name, attempts, active_seconds FROM ingestion_runs ORDER BY id")
+        ).all()
+    assert runs == [("waiting", 0, 0), ("killed", 1, 0), ("done", 1, 9)]
+
+
 def test_foreign_keys_have_the_type_of_the_column_they_point_to(engine: Engine) -> None:
     """A narrower column would work until identifiers outgrow it."""
     with engine.begin() as connection:

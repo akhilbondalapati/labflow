@@ -32,6 +32,7 @@ class IngestionRun(Base):
             "least(received, accepted, rejected, duplicates, last_line) >= 0",
             name="counts_not_negative",
         ),
+        CheckConstraint("least(attempts, active_seconds) >= 0", name="effort_not_negative"),
         # No row may vanish: each one received is accounted for exactly once.
         CheckConstraint("received = accepted + rejected + duplicates", name="counts_balance"),
         CheckConstraint(
@@ -60,6 +61,9 @@ class IngestionRun(Base):
     # Last source line that was committed. An interrupted run continues after it.
     last_line: Mapped[int] = mapped_column(server_default=text("0"))
     error: Mapped[str | None]
+    # finished_at - started_at would include the time between two attempts.
+    attempts: Mapped[int] = mapped_column(server_default=text("0"))
+    active_seconds: Mapped[float] = mapped_column(server_default=text("0"))
 
 
 class RejectedRecord(Base):
