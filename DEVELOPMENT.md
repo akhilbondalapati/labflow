@@ -4,10 +4,10 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 
 ## Current state
 
-- **Finished:** Sessions 1 to 5: foundation, data generator, database schema, ingestion with
-  validation, bulk loading and benchmarks
-- **Next:** Session 6, analytics API, [issue 5](https://github.com/akhilbondalapati/labflow/issues/5). Not started, needs Akhil's go-ahead.
-- **Branch:** `feat/bulk-loading`, with a pull request into `main`. Start Session 6
+- **Finished:** Sessions 1 to 6: foundation, data generator, database schema, ingestion with
+  validation, bulk loading and benchmarks, analytics API
+- **Next:** Session 7, anomaly detection, [issue 6](https://github.com/akhilbondalapati/labflow/issues/6). Not started, needs Akhil's go-ahead.
+- **Branch:** `feat/analytics-api`, with a pull request into `main`. Start Session 7
   from `main` once it is merged.
 
 ## Roadmap
@@ -19,8 +19,8 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 | 3 | Database schema and migrations | [2](https://github.com/akhilbondalapati/labflow/issues/2) | Done |
 | 4 | Extraction, validation, quarantine | [3](https://github.com/akhilbondalapati/labflow/issues/3) | Done |
 | 5 | Bulk loading, idempotency, ingestion benchmarks | [4](https://github.com/akhilbondalapati/labflow/issues/4) | Done |
-| 6 | Analytics API | [5](https://github.com/akhilbondalapati/labflow/issues/5) | Next |
-| 7-8 | Anomaly detection and evaluation | [6](https://github.com/akhilbondalapati/labflow/issues/6) | |
+| 6 | Analytics API | [5](https://github.com/akhilbondalapati/labflow/issues/5) | Done |
+| 7-8 | Anomaly detection and evaluation | [6](https://github.com/akhilbondalapati/labflow/issues/6) | Next |
 | 9 | Workload forecasting | [7](https://github.com/akhilbondalapati/labflow/issues/7) | |
 | 10 | API performance | [8](https://github.com/akhilbondalapati/labflow/issues/8) | |
 | 11-12 | Product interface | [9](https://github.com/akhilbondalapati/labflow/issues/9) | |
@@ -45,8 +45,8 @@ Measured locally on an Apple M3 Pro. [INGESTION.md](docs/INGESTION.md#speed) has
 
 Recorded decisions are in [docs/adr](docs/adr): one service and one database, synchronous
 database access, TypeScript 6 with ESLint, a separate simulator project, guarded duplicate
-columns, a BRIN index for time ranges, a catalog that records cannot extend, and COPY with
-resumable runs.
+columns, a BRIN index for time ranges, a catalog that records cannot extend, COPY with
+resumable runs, and metrics calculated on request.
 
 Additions to the specification:
 
@@ -57,15 +57,17 @@ Additions to the specification:
 
 Proposals for later sessions, not decided yet:
 
-- **When ingestion gets an API endpoint:** run it in a worker that claims `pending` runs from
-  PostgreSQL, instead of adding Redis. It was left out of Session 5 because nothing could
-  create such a job yet.
+- **Session 11, `POST /ingestion/jobs`:** the upload page needs it. Run ingestion in a worker
+  that claims `pending` runs from PostgreSQL, instead of adding Redis. Sessions 5 and 6 left it
+  out because nothing creates such jobs yet.
 - **Session 13:** `benchmarks/ingestion_benchmark.py` measures 10,000, 100,000 and a million
   records. What is missing from issue 10 is 500,000 and the charts.
-- **Session 10:** precompute daily totals. Counting a full year of a million results takes
-  about 270 ms, and no index helps.
-- **Session 6:** generate the frontend's TypeScript types from the OpenAPI schema. They are
-  written by hand today, so the two sides can drift apart.
+- **Session 10:** full-year questions are slow. On a million results, one request at a time, the
+  overview took about 1.1 s and turnaround times 1.8 s, against 13 to 140 ms for 30 days.
+  Precomputed daily counts would help throughput and data quality. Exact percentiles need the
+  rows, so try reading fewer of them first (three percentile pairs are sorted per request).
+- **Sessions 11-12:** the overview does not show active alerts or the forecast yet. Add them to the
+  API when the models exist.
 - **Sessions 7-8:** score detection over several seeds, since one can be lucky. Choose a
   minimum anomaly size before seeing results, because 23 of the 98 default anomalies affect
   fewer than 10 records. Report scores with and without it.
@@ -94,6 +96,22 @@ Proposals for later sessions, not decided yet:
   only a few records. A live backlog display will need a cutoff during the day.
 
 ## Session log
+
+### Session 6, 2026-12-27
+
+Added 12 read-only endpoints under `/api/v1`: six for analytics, and six for instruments, samples
+and ingestion jobs. The frontend's types are now generated from the API, and CI fails if they are
+stale. Rejected rows store their instrument (migration 0004).
+
+Decided here (ADR 0009): metrics are calculated on request, and overlapping runs are merged for
+utilization. Unknown codes and misspelled filters are errors. Days are UTC days.
+
+The main test calculates every metric a second time from the source file, without SQL. Its only
+disagreement was its own mistake: it took the day from a time in another time zone. 20 bugs were
+planted one at a time, and the tests caught all of them.
+
+`openapi-typescript` accepts only TypeScript 5 as a peer. An override in `package.json` gives it
+version 6, and the output was compared and is identical.
 
 ### Session 5, 2026-12-27
 

@@ -25,8 +25,11 @@ Built so far:
   where it stopped. A million records take 57 seconds, about 18,000 per second, on a laptop
   (Apple M3 Pro, PostgreSQL in Docker). See
   [the ingestion guide](docs/INGESTION.md) for details and method.
+- **Analytics API:** throughput, turnaround times, backlog, instrument utilization and data
+  quality, filtered by date, laboratory, department and instrument. A test recalculates every
+  metric independently. See [the API guide](docs/API.md).
 
-Analytics and models are not built yet. [DEVELOPMENT.md](DEVELOPMENT.md) has the
+Models and the dashboard are not built yet. [DEVELOPMENT.md](DEVELOPMENT.md) has the
 roadmap.
 
 ## Run it
@@ -84,6 +87,7 @@ lists the other commands.
 - [Architecture](docs/ARCHITECTURE.md)
 - [Database: tables, rules and indexes](docs/DATABASE.md)
 - [Ingestion: validation, duplicates, interruptions and speed](docs/INGESTION.md)
+- [API: endpoints and what each metric means](docs/API.md)
 - [Synthetic data: design and assumptions](docs/SIMULATION.md)
 - [Decision records](docs/adr)
 - [Development log and roadmap](DEVELOPMENT.md)

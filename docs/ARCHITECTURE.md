@@ -43,6 +43,13 @@ Ingestion is a command, `python -m app.ingestion`, that shares the backend's cod
 but not the API process. It connects with the same restricted role, so it can add and update
 rows but never delete them. [INGESTION.md](INGESTION.md) describes the steps and rules.
 
+## Analytics
+
+[analytics.py](../backend/app/analytics.py) calculates every metric from stored results when it is
+asked for ([ADR 0009](adr/0009-metrics-on-request.md)). The routes in
+[api/](../backend/app/api) check the parameters and never contain SQL for metrics.
+[API.md](API.md) defines the metrics and explains how the frontend's types are generated.
+
 ## API request lifecycle
 
 ```mermaid
@@ -69,7 +76,9 @@ sequenceDiagram
 - **Errors** always have the shape `{"error": {code, message, details, request_id}}`. The
   request ID in a user's error message finds the matching log lines.
 - **Every database wait has a limit**: pool checkout (5 s), connecting (3 s) and each
-  statement (10 s). A slow database causes errors, not a pile-up of stuck threads.
+  statement (10 s). A slow database causes 503 responses, not a pile-up of stuck threads.
+- **Each request reads one snapshot** in a read-only transaction, so an ingestion that runs at the
+  same time cannot change the numbers halfway through an answer.
 - **Sessions use UTC**, so timestamps never depend on the server's locale.
 
 ## Liveness and readiness
