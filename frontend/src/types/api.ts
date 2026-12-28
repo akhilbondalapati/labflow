@@ -1,16 +1,9 @@
-// Mirrors backend/app/schemas. Keep both sides in step.
+// Names for the types generated from the API. Run `make types` after changing the API.
 
-export interface Health {
-  status: 'ok'
-  version: string
-  environment: string
-}
+import type { components } from './schema'
 
-export interface Readiness {
-  status: 'ready' | 'not_ready'
-  database: { status: 'ok' | 'unavailable'; latency_ms: number | null }
-}
+type Schemas = components['schemas']
 
-export interface ErrorEnvelope {
-  error: { code: string; message: string; request_id: string | null }
-}
+export type ErrorEnvelope = Schemas['ErrorResponse']
+export type Health = Schemas['HealthResponse']
+export type Readiness = Schemas['ReadinessResponse']

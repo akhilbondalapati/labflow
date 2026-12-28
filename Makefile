@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down watch logs dev-api dev-web migrate data data-million ingest benchmark-indexes benchmark-ingestion check lint test test-unit build
+.PHONY: help setup up down watch logs dev-api dev-web migrate data data-million ingest types benchmark-indexes benchmark-ingestion check lint test test-unit build
 
 help: ## Show this help
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
@@ -44,6 +44,10 @@ ingest: ## Load the catalog, then the default dataset (run `make data` and `make
 	cd backend && uv run --env-file ../.env python -m app.ingestion catalog
 	cd backend && uv run --env-file ../.env python -m app.ingestion files ../data/default/source
 
+types: ## Generate the frontend's types from the API (run it after changing the API)
+	cd backend && uv run python -m app.openapi
+	cd frontend && npm run types
+
 benchmark-indexes: ## Time the named queries with and without indexes (about 1 minute)
 	cd simulation && uv run python -m labsim --config configs/clean-million.toml --out ../data/clean-million --force
 	docker compose up --detach --wait db
@@ -60,7 +64,7 @@ check: lint test build ## Run everything CI runs, except the container job
 lint: ## Lint and type-check every project
 	cd backend && uv run ruff format --check . ../benchmarks && uv run ruff check . ../benchmarks && uv run mypy
 	cd simulation && uv run ruff format --check . && uv run ruff check . && uv run mypy
-	cd frontend && npm run lint && npm run typecheck
+	cd frontend && npm run types:check && npm run lint && npm run typecheck
 
 test: ## Run all tests with coverage (starts the database)
 	cd simulation && uv run pytest --cov
