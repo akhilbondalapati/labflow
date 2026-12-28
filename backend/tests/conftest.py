@@ -1,6 +1,7 @@
 import logging
 import os
 from collections.abc import Iterator
+from dataclasses import dataclass
 from io import StringIO
 
 import pytest
@@ -12,6 +13,8 @@ from sqlalchemy.engine import URL, make_url
 from app.core.config import Settings
 from app.core.logging import JsonFormatter
 from app.main import create_app
+from app.migrate import MigrationSettings, migrate
+from app.models import Base
 
 DEFAULT_TEST_URL = "postgresql+psycopg://labflow:labflow@127.0.0.1:5433/labflow_test"
 # Port 1 is never listening, so this gives a genuine connection failure without a mock.
@@ -79,3 +82,35 @@ def database_url() -> str:
 def client(database_url: str) -> Iterator[TestClient]:
     with TestClient(create_app(make_settings(database_url))) as client:
         yield client
+
+
+@dataclass(frozen=True)
+class IngestionDatabase:
+    """A migrated database of its own, because the pipeline commits what it stores."""
+
+    owner_url: str
+    api_url: str  # the restricted role, which cannot delete
+
+    def clear(self) -> None:
+        tables = ", ".join(Base.metadata.tables)
+        engine = create_engine(self.owner_url)
+        with engine.begin() as connection:
+            connection.execute(text(f"TRUNCATE {tables} RESTART IDENTITY"))
+        engine.dispose()
+
+
+@pytest.fixture(scope="session")
+def ingestion_db(database_url: str) -> Iterator[IngestionDatabase]:
+    owner = make_url(database_url).set(database="labflow_ingestion_test")
+    api = owner.set(username="labflow_ingestion_test", password="only-for-tests")  # noqa: S106
+    recreate_database(owner)
+    urls = [url.render_as_string(hide_password=False) for url in (owner, api)]
+    migrate(MigrationSettings.model_validate(
+        {"migration_database_url": urls[0], "database_url": urls[1]}))  # fmt: skip
+    yield IngestionDatabase(*urls)
+    # Roles belong to the server rather than a database, so this one would outlive the tests.
+    engine = create_engine(owner)
+    with engine.begin() as connection:
+        connection.execute(text("DROP OWNED BY labflow_ingestion_test"))
+        connection.execute(text("DROP ROLE labflow_ingestion_test"))
+    engine.dispose()

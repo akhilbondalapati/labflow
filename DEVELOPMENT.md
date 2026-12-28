@@ -4,9 +4,9 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 
 ## Current state
 
-- **Finished:** Sessions 1 to 3: foundation, data generator, database schema
-- **Next:** Session 4, extraction, validation and quarantine, [issue 3](https://github.com/akhilbondalapati/labflow/issues/3). Not started, needs Akhil's go-ahead.
-- **Branch:** `feat/database-schema`, with a pull request into `main`. Start Session 4 from `main` once it is merged.
+- **Finished:** Sessions 1 to 4: foundation, data generator, database schema, validation and quarantine
+- **Next:** Session 5, bulk loading, idempotency and benchmarks, [issue 4](https://github.com/akhilbondalapati/labflow/issues/4). Not started, needs Akhil's go-ahead.
+- **Branch:** `feat/ingestion`, with a pull request into `main`. Start Session 5 from `main` once it is merged.
 
 ## Roadmap
 
@@ -15,8 +15,8 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 | 1 | Repository, containers, API and frontend skeleton, CI | | Done |
 | 2 | Synthetic data generator | [1](https://github.com/akhilbondalapati/labflow/issues/1) | Done |
 | 3 | Database schema and migrations | [2](https://github.com/akhilbondalapati/labflow/issues/2) | Done |
-| 4 | Extraction, validation, quarantine | [3](https://github.com/akhilbondalapati/labflow/issues/3) | Next |
-| 5 | Bulk loading, idempotency, ingestion benchmarks | [4](https://github.com/akhilbondalapati/labflow/issues/4) | |
+| 4 | Extraction, validation, quarantine | [3](https://github.com/akhilbondalapati/labflow/issues/3) | Done |
+| 5 | Bulk loading, idempotency, ingestion benchmarks | [4](https://github.com/akhilbondalapati/labflow/issues/4) | Next |
 | 6 | Analytics API | [5](https://github.com/akhilbondalapati/labflow/issues/5) | |
 | 7-8 | Anomaly detection and evaluation | [6](https://github.com/akhilbondalapati/labflow/issues/6) | |
 | 9 | Workload forecasting | [7](https://github.com/akhilbondalapati/labflow/issues/7) | |
@@ -28,8 +28,8 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 
 ## Performance targets
 
-Only test coverage has been measured. A million clean rows were loaded for the index
-benchmark, but with a simple script, so they say nothing about the ingestion pipeline.
+Only test coverage has been measured properly. The pipeline has processed the default dataset
+of 189,202 rows, but throughput stays empty until Session 5 benchmarks it.
 
 | Metric | Target | Measured |
 |---|---|---|
@@ -44,7 +44,7 @@ benchmark, but with a simple script, so they say nothing about the ingestion pip
 
 Recorded decisions are in [docs/adr](docs/adr): one service and one database, synchronous
 database access, TypeScript 6 with ESLint, a separate simulator project, guarded duplicate
-columns, and a BRIN index for time ranges.
+columns, a BRIN index for time ranges, and a catalog that records cannot extend.
 
 Additions to the specification:
 
@@ -55,12 +55,12 @@ Additions to the specification:
 
 Proposals for later sessions, not decided yet:
 
-- **Session 4:** decide how reference data (laboratories, instruments, tests, conversions)
-  gets into the database. If unknown codes in a file created it, a typo would become a new
-  instrument, so loading it separately is safer.
-- **Session 4:** also decide what to do when two rows of one sample disagree on its times.
-- **Session 4:** test ingestion against `ground_truth/manifest.json`, which lists how many
-  rows a correct pipeline accepts, rejects and skips.
+- **Session 5:** resume at `ingestion_runs.last_line`, and decide what happens to a run that a
+  killed process left as `running`. Holding the ingestion lock proves that nobody is working
+  on it.
+- **Session 5:** the million-row dataset has eight laboratories, and the catalog lists three.
+- **Session 5:** one run of the default dataset took 17 s, of which Python used 5 s. Most of
+  the time is therefore spent on the inserts, which is where COPY should help.
 - **Session 5:** run ingestion in a worker that claims jobs from PostgreSQL, instead of
   adding Redis.
 - **Session 5:** measure what the four composite foreign keys cost on insert.
@@ -96,6 +96,21 @@ Proposals for later sessions, not decided yet:
   only a few records. A live backlog display will need a cutoff during the day.
 
 ## Session log
+
+### Session 4, 2026-12-27
+
+Added the ingestion pipeline: readers for CSV, JSON Lines and JSON arrays, validation with 19
+reasons, duplicate handling, quarantine, a catalog and a command line. On the default dataset
+it agrees with the answer key on all 189,202 rows, including the reason for each rejection.
+The backend has 308 tests.
+
+Decided here: unknown codes are rejected (ADR 0007), the first version of a conflicting record
+or sample wins, and a record may progress from queued to completed.
+
+Eight bugs were planted one at a time to test the tests. Seven were caught, and the eighth led
+to a new test for numbers cut at a buffer boundary. Writing tests also found a real bug: a JSON
+array cut off after a complete record blamed that record.
+
 
 ### Session 3, 2026-12-27
 

@@ -1,0 +1,160 @@
+# What LabFlow knows before any data arrives: tests, units, laboratories and instruments.
+#
+# Maintained by hand and independent of the simulator (docs/adr/0004). A record that names
+# something missing from this file is rejected, never used to extend it (docs/adr/0007).
+#
+# Reference ranges are simplified adult textbook values, not clinical reference material.
+# conversions: result in the test's own unit = reported result * factor.
+
+# Hematology
+
+[[tests]]
+code = "HGB"
+department = "hematology"
+category = "Blood count"
+unit = "g/dL"
+reference_range = [12.0, 17.0]
+conversions = { "g/L" = 0.1 }
+
+[[tests]]
+code = "WBC"
+department = "hematology"
+category = "Blood count"
+unit = "10^9/L"
+reference_range = [4.0, 11.0]
+conversions = { "10^3/uL" = 1.0 }
+
+[[tests]]
+code = "PLT"
+department = "hematology"
+category = "Blood count"
+unit = "10^9/L"
+reference_range = [150, 400]
+conversions = { "10^3/uL" = 1.0 }
+
+[[tests]]
+code = "PT"
+department = "hematology"
+category = "Coagulation"
+unit = "s"
+reference_range = [11.0, 13.5]
+
+# Clinical chemistry
+
+[[tests]]
+code = "GLU"
+department = "clinical chemistry"
+category = "Metabolic"
+unit = "mg/dL"
+reference_range = [70, 99]
+conversions = { "mmol/L" = 18.016 }
+
+[[tests]]
+code = "CRE"
+department = "clinical chemistry"
+category = "Metabolic"
+unit = "mg/dL"
+reference_range = [0.6, 1.3]
+conversions = { "umol/L" = 0.01130966 }
+
+[[tests]]
+code = "NA"
+department = "clinical chemistry"
+category = "Electrolytes"
+unit = "mmol/L"
+reference_range = [135, 145]
+conversions = { "mEq/L" = 1.0 }
+
+[[tests]]
+code = "K"
+department = "clinical chemistry"
+category = "Electrolytes"
+unit = "mmol/L"
+reference_range = [3.5, 5.1]
+conversions = { "mEq/L" = 1.0 }
+
+[[tests]]
+code = "ALT"
+department = "clinical chemistry"
+category = "Liver function"
+unit = "U/L"
+reference_range = [7, 56]
+
+# Immunology
+
+[[tests]]
+code = "TSH"
+department = "immunology"
+category = "Thyroid"
+unit = "mIU/L"
+reference_range = [0.4, 4.5]
+conversions = { "uIU/mL" = 1.0 }
+
+[[tests]]
+code = "FER"
+department = "immunology"
+category = "Iron studies"
+unit = "ng/mL"
+reference_range = [15, 300]
+conversions = { "ug/L" = 1.0 }
+
+[[tests]]
+code = "CRP"
+department = "immunology"
+category = "Inflammation"
+unit = "mg/L"
+reference_range = [0.0, 5.0]
+conversions = { "mg/dL" = 10.0 }
+
+[[tests]]
+code = "IGE"
+department = "immunology"
+category = "Allergy"
+unit = "IU/mL"
+reference_range = [0, 100]
+
+# Molecular diagnostics
+
+[[tests]]
+code = "COV"
+department = "molecular diagnostics"
+category = "Respiratory PCR"
+unit = "Ct"
+
+[[tests]]
+code = "FLU"
+department = "molecular diagnostics"
+category = "Respiratory PCR"
+unit = "Ct"
+
+[[tests]]
+code = "HBV"
+department = "molecular diagnostics"
+category = "Viral load"
+unit = "log10 IU/mL"
+
+[[tests]]
+code = "HIV"
+department = "molecular diagnostics"
+category = "Viral load"
+unit = "copies/mL"
+
+# Instruments by laboratory and department
+
+[laboratories.LAB-01]
+hematology = ["LAB-01-HEM-01", "LAB-01-HEM-02"]
+"clinical chemistry" = ["LAB-01-CHE-01", "LAB-01-CHE-02"]
+immunology = ["LAB-01-IMM-01", "LAB-01-IMM-02"]
+"molecular diagnostics" = ["LAB-01-MOL-01", "LAB-01-MOL-02"]
+
+[laboratories.LAB-02]
+hematology = ["LAB-02-HEM-01", "LAB-02-HEM-02"]
+"clinical chemistry" = ["LAB-02-CHE-01", "LAB-02-CHE-02"]
+immunology = ["LAB-02-IMM-01", "LAB-02-IMM-02"]
+"molecular diagnostics" = ["LAB-02-MOL-01", "LAB-02-MOL-02"]
+
+[laboratories.LAB-03]
+hematology = ["LAB-03-HEM-01", "LAB-03-HEM-02"]
+"clinical chemistry" = ["LAB-03-CHE-01", "LAB-03-CHE-02"]
+immunology = ["LAB-03-IMM-01", "LAB-03-IMM-02"]
+"molecular diagnostics" = ["LAB-03-MOL-01", "LAB-03-MOL-02"]

@@ -20,8 +20,11 @@ Built so far:
   records, plus a separate answer key. See [the simulation guide](docs/SIMULATION.md).
 - **Database schema:** 13 tables with tested constraints, reversible migrations and indexes
   chosen by measurement. See [the database guide](docs/DATABASE.md).
+- **Ingestion:** CSV and JSON files are validated row by row. Unusable rows are kept with a
+  reason, and the result is checked against the answer key. See
+  [the ingestion guide](docs/INGESTION.md).
 
-Ingestion, analytics and models are not built yet. [DEVELOPMENT.md](DEVELOPMENT.md) has the
+Analytics and models are not built yet. [DEVELOPMENT.md](DEVELOPMENT.md) has the
 roadmap.
 
 ## Run it
@@ -41,14 +44,16 @@ make up
 
 Ports can be changed in `.env`. `make down` stops everything and keeps the data.
 
-## Generate data
+## Generate and ingest data
 
 ```bash
 make data
+make ingest
 ```
 
-This writes about 189,000 synthetic records to `data/default/source`. It needs
-[uv](https://docs.astral.sh/uv/) but not Docker. The same seed always gives the same file.
+The first command writes about 189,000 synthetic records to `data/default/source`. The same
+seed always gives the same file. The second loads them into the running database and reports
+what was accepted and rejected. Both need [uv](https://docs.astral.sh/uv/).
 
 ## Develop
 
@@ -76,6 +81,7 @@ lists the other commands.
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Database: tables, rules and indexes](docs/DATABASE.md)
+- [Ingestion: validation, duplicates and quarantine](docs/INGESTION.md)
 - [Synthetic data: design and assumptions](docs/SIMULATION.md)
 - [Decision records](docs/adr)
 - [Development log and roadmap](DEVELOPMENT.md)
