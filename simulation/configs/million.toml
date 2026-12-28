@@ -1,0 +1,5 @@
+# About one million records, for the large ingestion benchmarks.
+# Volume comes from more laboratories and a longer period, so each one is as busy as in the
+# default configuration.
+days = 365
+laboratories = 8

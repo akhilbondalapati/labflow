@@ -1,0 +1,6 @@
+# Ordinary operation only: no operational anomalies and no damaged records.
+[episodes]
+prevalence = 0
+
+[faults]
+prevalence = 0
