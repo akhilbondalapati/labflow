@@ -1,0 +1,188 @@
+{
+  "date": "2026-12-28",
+  "environment": {
+    "where": "local, PostgreSQL in Docker, one ingestion and no other load",
+    "cpu": "Apple M3 Pro",
+    "docker": "4 CPUs, 6197440512 bytes of memory",
+    "postgresql": "18.7",
+    "python": "3.12.4",
+    "settings": "image defaults"
+  },
+  "default_batch_size": 5000,
+  "total_mb_with_indexes": {
+    "test_results": 207.9,
+    "samples": 60.0,
+    "rejected_records": 9.6
+  },
+  "counts_received_accepted_rejected_duplicates": [
+    [
+      20000,
+      19388,
+      462,
+      150
+    ],
+    [
+      100000,
+      96913,
+      2277,
+      810
+    ],
+    [
+      10000,
+      9699,
+      233,
+      68
+    ],
+    [
+      1047403,
+      1015144,
+      23913,
+      8346
+    ]
+  ],
+  "results": {
+    "method: single inserts": {
+      "records": 20000,
+      "seconds": [
+        12.67,
+        12.84,
+        13.04
+      ],
+      "median_seconds": 12.84,
+      "median_records_per_second": 1558,
+      "slowest_records_per_second": 1534,
+      "python_cpu_seconds": 1.88,
+      "peak_memory_mb": 112
+    },
+    "method: batched inserts": {
+      "records": 20000,
+      "seconds": [
+        1.88,
+        1.87,
+        1.84
+      ],
+      "median_seconds": 1.87,
+      "median_records_per_second": 10676,
+      "slowest_records_per_second": 10630,
+      "python_cpu_seconds": 0.61,
+      "peak_memory_mb": 114
+    },
+    "method: COPY": {
+      "records": 20000,
+      "seconds": [
+        1.04,
+        1.02,
+        1.04
+      ],
+      "median_seconds": 1.04,
+      "median_records_per_second": 19232,
+      "slowest_records_per_second": 19162,
+      "python_cpu_seconds": 0.37,
+      "peak_memory_mb": 112
+    },
+    "batch size: 500": {
+      "records": 100000,
+      "seconds": [
+        6.78,
+        6.68,
+        6.58
+      ],
+      "median_seconds": 6.68,
+      "median_records_per_second": 14976,
+      "slowest_records_per_second": 14739,
+      "python_cpu_seconds": 2.01,
+      "peak_memory_mb": 95
+    },
+    "batch size: 2000": {
+      "records": 100000,
+      "seconds": [
+        5.44,
+        5.35,
+        5.34
+      ],
+      "median_seconds": 5.35,
+      "median_records_per_second": 18685,
+      "slowest_records_per_second": 18369,
+      "python_cpu_seconds": 1.83,
+      "peak_memory_mb": 101
+    },
+    "batch size: 5000": {
+      "records": 100000,
+      "seconds": [
+        5.29,
+        5.04,
+        5.05
+      ],
+      "median_seconds": 5.05,
+      "median_records_per_second": 19813,
+      "slowest_records_per_second": 18918,
+      "python_cpu_seconds": 1.83,
+      "peak_memory_mb": 112
+    },
+    "batch size: 20000": {
+      "records": 100000,
+      "seconds": [
+        5.17,
+        4.98,
+        4.87
+      ],
+      "median_seconds": 4.98,
+      "median_records_per_second": 20074,
+      "slowest_records_per_second": 19345,
+      "python_cpu_seconds": 1.86,
+      "peak_memory_mb": 174
+    },
+    "foreign keys: without": {
+      "records": 100000,
+      "seconds": [
+        3.03,
+        3.01,
+        3.09
+      ],
+      "median_seconds": 3.03,
+      "median_records_per_second": 32960,
+      "slowest_records_per_second": 32354,
+      "python_cpu_seconds": 1.82,
+      "peak_memory_mb": 112
+    },
+    "records: 10000": {
+      "records": 10000,
+      "seconds": [
+        0.54,
+        0.54,
+        0.59
+      ],
+      "median_seconds": 0.54,
+      "median_records_per_second": 18404,
+      "slowest_records_per_second": 16832,
+      "python_cpu_seconds": 0.2,
+      "peak_memory_mb": 111
+    },
+    "records: 100000": {
+      "records": 100000,
+      "seconds": [
+        5.2,
+        5.03,
+        5.38
+      ],
+      "median_seconds": 5.2,
+      "median_records_per_second": 19248,
+      "slowest_records_per_second": 18571,
+      "python_cpu_seconds": 1.81,
+      "peak_memory_mb": 112
+    },
+    "records: all": {
+      "records": 1047403,
+      "seconds": [
+        59.21,
+        56.86,
+        56.94
+      ],
+      "median_seconds": 56.94,
+      "median_records_per_second": 18396,
+      "slowest_records_per_second": 17688,
+      "python_cpu_seconds": 19.22,
+      "peak_memory_mb": 112
+    }
+  }
+}
