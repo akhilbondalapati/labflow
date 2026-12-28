@@ -23,15 +23,25 @@ services:
       retries: 12
       start_period: 20s
 
+  # Runs once per start: updates the schema, creates the API's restricted role, and exits.
+  migrate:
+    build: ./backend
+    command: ["python", "-m", "app.migrate"]
+    environment:
+      LABFLOW_MIGRATION_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-labflow}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-labflow}
+      LABFLOW_DATABASE_URL: &api-database postgresql+psycopg://${API_DB_USER:-labflow_api}:${API_DB_PASSWORD:?Add it to .env, see .env.example}@db:5432/${POSTGRES_DB:-labflow}
+    depends_on:
+      db: { condition: service_healthy }
+
   api:
     build: ./backend
     environment:
-      LABFLOW_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-labflow}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-labflow}
+      LABFLOW_DATABASE_URL: *api-database
       LABFLOW_ENVIRONMENT: ${LABFLOW_ENVIRONMENT:-development}
       LABFLOW_LOG_LEVEL: ${LABFLOW_LOG_LEVEL:-INFO}
     ports: ["127.0.0.1:${API_PORT:-8001}:8000"]
     depends_on:
-      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
     develop:
       # Used by `make watch`: copies edits into the running container and restarts it.
       watch:

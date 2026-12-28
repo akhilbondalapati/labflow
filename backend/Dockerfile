@@ -11,6 +11,7 @@ RUN useradd --system --no-create-home labflow
 WORKDIR /srv
 COPY --from=build /srv/.venv .venv
 COPY app app
+COPY migrations migrations
 ENV PATH=/srv/.venv/bin:$PATH PYTHONUNBUFFERED=1
 USER labflow
 EXPOSE 8000
