@@ -21,8 +21,10 @@ Built so far:
 - **Database schema:** 13 tables with tested constraints, reversible migrations and indexes
   chosen by measurement. See [the database guide](docs/DATABASE.md).
 - **Ingestion:** CSV and JSON files are validated row by row. Unusable rows are kept with a
-  reason, and the result is checked against the answer key. See
-  [the ingestion guide](docs/INGESTION.md).
+  reason, and the result is checked against the answer key. An interrupted load continues
+  where it stopped. A million records take 57 seconds, about 18,000 per second, on a laptop
+  (Apple M3 Pro, PostgreSQL in Docker). See
+  [the ingestion guide](docs/INGESTION.md) for details and method.
 
 Analytics and models are not built yet. [DEVELOPMENT.md](DEVELOPMENT.md) has the
 roadmap.
@@ -81,7 +83,7 @@ lists the other commands.
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Database: tables, rules and indexes](docs/DATABASE.md)
-- [Ingestion: validation, duplicates and quarantine](docs/INGESTION.md)
+- [Ingestion: validation, duplicates, interruptions and speed](docs/INGESTION.md)
 - [Synthetic data: design and assumptions](docs/SIMULATION.md)
 - [Decision records](docs/adr)
 - [Development log and roadmap](DEVELOPMENT.md)

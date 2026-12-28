@@ -1,8 +1,8 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down watch logs dev-api dev-web migrate data data-million ingest benchmark-indexes check lint test test-unit build
+.PHONY: help setup up down watch logs dev-api dev-web migrate data data-million ingest benchmark-indexes benchmark-ingestion check lint test test-unit build
 
 help: ## Show this help
-	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-17s %s\n", $$1, $$2}'
+	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
 
 setup: ## Create .env and install all dependencies
 	@test -f .env || cp .env.example .env
@@ -49,6 +49,11 @@ benchmark-indexes: ## Time the named queries with and without indexes (about 1 m
 	docker compose up --detach --wait db
 	cd backend && PYTHONPATH=.:../benchmarks uv run --env-file ../.env python ../benchmarks/index_benchmark.py \
 		../data/clean-million/source/records.csv --out ../benchmarks/results/index_benchmark.json
+
+benchmark-ingestion: data-million ## Time ingestion by method, batch size and file size (about 6 minutes)
+	docker compose up --detach --wait db
+	cd backend && PYTHONPATH=.:../benchmarks uv run --env-file ../.env python ../benchmarks/ingestion_benchmark.py \
+		../data/million/source/records.csv --out ../benchmarks/results/ingestion_benchmark.json
 
 check: lint test build ## Run everything CI runs, except the container job
 

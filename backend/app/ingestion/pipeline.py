@@ -2,18 +2,19 @@
 
 import hashlib
 import logging
+import time
 from collections import Counter
 from collections.abc import Iterator, Sequence
 from contextlib import suppress
 from dataclasses import asdict, dataclass, field
-from itertools import batched
+from itertools import batched, dropwhile
 from pathlib import Path
 from typing import Any
 
+import psycopg
 from sqlalchemy import (
     Connection,
     Engine,
-    Table,
     bindparam,
     create_engine,
     func,
@@ -24,18 +25,19 @@ from sqlalchemy import (
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import Settings
+from app.ingestion import loading
 from app.ingestion.catalog import Catalog, load_catalog
+from app.ingestion.loading import BATCHES, RESULTS, SAMPLES, table_of
 from app.ingestion.resolution import BatchFacts, Known, SampleFacts, Verdict, resolve
-from app.ingestion.sources import SourceError, SourceRow, detect_format, read_rows
-from app.ingestion.validation import Problem, Reason, Record, find_origin, validate
-from app.models import (
-    IngestionRun,
-    ReagentBatch,
-    RejectedRecord,
-    RunStatus,
-    Sample,
-    TestResult,
+from app.ingestion.sources import (
+    SourceError,
+    SourceFormat,
+    SourceRow,
+    detect_format,
+    read_rows,
 )
+from app.ingestion.validation import Problem, Reason, Record, find_origin, validate
+from app.models import IngestionRun, RejectedRecord, RunStatus
 
 logger = logging.getLogger("labflow.ingestion")
 
@@ -43,14 +45,10 @@ DEFAULT_BATCH_SIZE = 5_000
 INGESTION_LOCK = 727_002  # migrations use 727001
 
 
-def _table(model: Any) -> Table:
-    table = model.__table__
-    assert isinstance(table, Table)  # noqa: S101 - narrows the type for mypy
-    return table
-
-
-RUNS, REJECTED = _table(IngestionRun), _table(RejectedRecord)
-SAMPLES, RESULTS, BATCHES = _table(Sample), _table(TestResult), _table(ReagentBatch)
+RUNS, REJECTED = table_of(IngestionRun), table_of(RejectedRecord)
+# COPY bypasses SQLAlchemy, so its errors arrive unwrapped.
+DATABASE_ERRORS = (SQLAlchemyError, psycopg.Error)
+INTERRUPTED = "the process stopped before the run was finished"
 
 
 class IngestionBusyError(Exception):
@@ -62,12 +60,18 @@ class RunSummary:
     source: str
     run_id: int | None = None
     skipped: bool = False  # the same file was already ingested completely
+    resumed_after: int | None = None  # the last line that an earlier attempt stored
+    error: str | None = None  # why the file could not be read to its end
     received: int = 0
     accepted: int = 0
     rejected: int = 0
     duplicates: int = 0
     reasons: Counter[str] = field(default_factory=Counter)
-    seconds: float = 0.0
+    seconds: float = 0.0  # time spent working, over all attempts
+
+    @property
+    def records_per_second(self) -> float:
+        return self.received / self.seconds if self.seconds else 0.0
 
     def as_fields(self) -> dict[str, Any]:
         fields = asdict(self)
@@ -114,14 +118,19 @@ def ingest(
     batch_size: int = DEFAULT_BATCH_SIZE,
     again: bool = False,
 ) -> Iterator[RunSummary]:
-    """Ingest files one after another. Files that were already ingested are skipped, so a
-    folder that receives new files can be ingested repeatedly."""
+    """Ingest files one after another. Files that were already ingested are skipped, and an
+    unfinished one continues where it stopped, so repeating a call is always safe.
+
+    A file that cannot be read to its end is reported in its summary and does not hold up the
+    files after it. A database error ends the whole ingestion, because it would hit them too.
+    """
     files = find_files(paths)
     with engine.connect() as connection:
         if not connection.scalar(select(func.pg_try_advisory_lock(INGESTION_LOCK))):
             raise IngestionBusyError("another ingestion is running")
         connection.commit()
         try:
+            _close_abandoned_runs(connection)
             catalog = load_catalog(connection)
             connection.commit()
             for path in files:
@@ -131,47 +140,108 @@ def ingest(
             connection.invalidate()
 
 
+def _close_abandoned_runs(connection: Connection) -> None:
+    """A killed process cannot say that its run ended. This one holds the ingestion lock, which
+    proves that nobody is working on a run that is still marked as running."""
+    abandoned = connection.scalars(
+        update(RUNS)
+        .where(RUNS.c.status == RunStatus.RUNNING)
+        .values(status=RunStatus.FAILED, finished_at=func.now(), error=INTERRUPTED)
+        .returning(RUNS.c.id)
+    ).all()
+    connection.commit()
+    if abandoned:
+        logger.warning("found interrupted runs", extra={"fields": {"runs": list(abandoned)}})
+
+
+def _open_run(
+    connection: Connection, name: str, source_format: SourceFormat, digest: str, again: bool
+) -> tuple[RunSummary, int]:
+    """Start or continue the run of a file. Also returns the last line already stored."""
+    summary = RunSummary(name)
+    runs = connection.execute(
+        select(RUNS)
+        # The same bytes read as another format would have other line numbers.
+        .where(RUNS.c.source_sha256 == digest, RUNS.c.source_format == source_format.value)
+        .order_by(RUNS.c.id.desc())
+    ).all()
+    if runs and not again:
+        run = runs[0]
+        if any(earlier.status is RunStatus.SUCCEEDED for earlier in runs):
+            summary.skipped = True
+            return summary, 0
+        connection.execute(
+            update(RUNS)
+            .where(RUNS.c.id == run.id)
+            .values(
+                status=RunStatus.RUNNING,
+                started_at=func.coalesce(RUNS.c.started_at, func.now()),
+                finished_at=None,
+                error=None,
+                attempts=RUNS.c.attempts + 1,
+            )
+        )
+        summary.run_id, summary.resumed_after = run.id, run.last_line
+        for field_name in ("received", "accepted", "rejected", "duplicates"):
+            setattr(summary, field_name, getattr(run, field_name))
+        summary.seconds = run.active_seconds
+        reasons = select(REJECTED.c.reason, func.count()).group_by(REJECTED.c.reason)
+        for reason, count in connection.execute(
+            reasons.where(REJECTED.c.ingestion_run_id == run.id)
+        ):
+            summary.reasons[reason] = count
+        return summary, run.last_line
+
+    summary.run_id = connection.scalars(
+        insert(RUNS)
+        .values(
+            source_name=name,
+            source_format=source_format.value,
+            source_sha256=digest,
+            status=RunStatus.RUNNING,
+            started_at=func.now(),
+            attempts=1,
+        )
+        .returning(RUNS.c.id)
+    ).one()
+    return summary, 0
+
+
 def _ingest_file(
     connection: Connection, path: Path, catalog: Catalog, batch_size: int, again: bool
 ) -> RunSummary:
+    began = time.monotonic()
     source_format = detect_format(path)
-    summary = RunSummary(path.name)
     with path.open("rb") as file:
         digest = hashlib.file_digest(file, "sha256").hexdigest()
         file.seek(0)
-
         with connection.begin():
-            done = select(RUNS.c.id).where(
-                RUNS.c.source_sha256 == digest, RUNS.c.status == RunStatus.SUCCEEDED
-            )
-            if not again and connection.scalar(done.limit(1)) is not None:
-                summary.skipped = True
-                logger.info("file was already ingested", extra={"fields": {"source": path.name}})
-                return summary
-            run_id = connection.scalars(
-                insert(RUNS)
-                .values(
-                    source_name=path.name,
-                    source_format=source_format.value,
-                    source_sha256=digest,
-                    status=RunStatus.RUNNING,
-                    started_at=func.now(),
-                )
-                .returning(RUNS.c.id)
-            ).one()
-            summary.run_id = run_id
+            summary, last_line = _open_run(connection, path.name, source_format, digest, again)
+        if summary.skipped:
+            logger.info("file was already ingested", extra={"fields": {"source": path.name}})
+            return summary
 
+        earlier = summary.seconds
         try:
-            for rows in batched(read_rows(file, source_format), batch_size):
+            rows = dropwhile(lambda row: row.line <= last_line, read_rows(file, source_format))
+            for batch in batched(rows, batch_size):
                 # Rows, rejections and counts are committed together or not at all.
                 with connection.begin():
-                    _store_batch(connection, run_id, rows, catalog, summary)
+                    _store_batch(connection, batch, catalog, summary)
+                    summary.seconds = earlier + time.monotonic() - began
+                    _save_progress(connection, summary, batch[-1].line)
             _finish(connection, summary, RunStatus.SUCCEEDED)
+        except SourceError as error:
+            summary.error = str(error)
+            _finish(connection, summary, RunStatus.FAILED)
         except BaseException as error:
-            connection.rollback()
-            # If the database is what failed, this fails too. The original error matters more.
-            with suppress(SQLAlchemyError):
-                _finish(connection, summary, RunStatus.FAILED, _describe(error))
+            summary.error = _describe(error)
+            # A new connection would not hold the ingestion lock, so another process may have
+            # this run by then. The next ingestion closes it instead.
+            if not connection.invalidated:
+                with suppress(*DATABASE_ERRORS):  # The original error matters more.
+                    connection.rollback()
+                    _finish(connection, summary, RunStatus.FAILED)
             raise
     logger.info("file ingested", extra={"fields": summary.as_fields()})
     return summary
@@ -179,32 +249,37 @@ def _ingest_file(
 
 def _describe(error: BaseException) -> str:
     # The text of a database error repeats the rows it was given. They do not belong here.
-    if isinstance(error, SourceError):
-        return str(error)
-    cause = getattr(error, "orig", None) or error
-    return type(cause).__name__
+    return type(getattr(error, "orig", None) or error).__name__
 
 
-def _finish(
-    connection: Connection, summary: RunSummary, status: RunStatus, error: str | None = None
-) -> None:
+def _save_progress(connection: Connection, summary: RunSummary, last_line: int) -> None:
+    connection.execute(
+        update(RUNS)
+        .where(RUNS.c.id == summary.run_id)
+        .values(
+            received=summary.received,
+            accepted=summary.accepted,
+            rejected=summary.rejected,
+            duplicates=summary.duplicates,
+            active_seconds=summary.seconds,
+            last_line=last_line,
+        )
+    )
+
+
+def _finish(connection: Connection, summary: RunSummary, status: RunStatus) -> None:
     with connection.begin():
-        started, finished = connection.execute(
+        connection.execute(
             update(RUNS)
             .where(RUNS.c.id == summary.run_id)
-            .values(status=status, finished_at=func.now(), error=error)
-            .returning(RUNS.c.started_at, RUNS.c.finished_at)
-        ).one()
-    summary.seconds = (finished - started).total_seconds()
+            .values(status=status, finished_at=func.now(), error=summary.error)
+        )
 
 
 def _store_batch(
-    connection: Connection,
-    run_id: int,
-    rows: Sequence[SourceRow],
-    catalog: Catalog,
-    summary: RunSummary,
+    connection: Connection, rows: Sequence[SourceRow], catalog: Catalog, summary: RunSummary
 ) -> None:
+    assert summary.run_id is not None  # noqa: S101 - narrows the type for mypy
     checked = [(row, _check(row, catalog)) for row in rows]
     records = [result for _, result in checked if isinstance(result, Record)]
     known = _load_known(connection, records)
@@ -223,11 +298,10 @@ def _store_batch(
                 accepted[result.record_id] = result  # A later stage replaces an earlier one.
                 continue
             result = [verdict]
-        rejected.append(_rejection(run_id, row, result, catalog))
+        rejected.append(_rejection(summary.run_id, row, result, catalog))
 
-    _store_records(connection, run_id, accepted, stored)
-    if rejected:
-        connection.execute(insert(REJECTED), rejected)
+    loading.store_records(connection, summary.run_id, accepted.values(), stored)
+    loading.copy_rows(connection, REJECTED, rejected)
 
     summary.received += len(rows)
     summary.rejected += len(rejected)
@@ -235,17 +309,6 @@ def _store_batch(
     # Not len(accepted): a test that moved from queued to completed used two rows.
     summary.accepted += len(rows) - len(rejected) - duplicates
     summary.reasons.update(row["reason"] for row in rejected)
-    connection.execute(
-        update(RUNS)
-        .where(RUNS.c.id == run_id)
-        .values(
-            received=summary.received,
-            accepted=summary.accepted,
-            rejected=summary.rejected,
-            duplicates=summary.duplicates,
-            last_line=rows[-1].line,
-        )
-    )
 
 
 def _check(row: SourceRow, catalog: Catalog) -> Record | list[Problem]:
@@ -316,84 +379,3 @@ def _load_known(connection: Connection, records: Sequence[Record]) -> Known:
             row.code: BatchFacts(row.laboratory_id, row.department_id) for row in batches
         },
     )
-
-
-def _ids(connection: Connection, table: Table, codes: set[str]) -> dict[str, int]:
-    wanted = table.c.code == func.any(bindparam("codes", list(codes)))
-    return {row.code: row.id for row in connection.execute(select(table).where(wanted))}
-
-
-def _store_records(
-    connection: Connection, run_id: int, accepted: dict[str, Record], stored: frozenset[str]
-) -> None:
-    """Insert or update results, after the samples and reagent batches they refer to."""
-    if not accepted:
-        return
-    records = accepted.values()
-    sample_ids = _ids(connection, SAMPLES, {record.sample_id for record in records})
-    new_samples = {
-        record.sample_id: {
-            "code": record.sample_id,
-            "laboratory_id": record.laboratory_id,
-            "collected_at": record.collected_at,
-            "arrived_at": record.arrived_at,
-        }
-        for record in records
-        if record.sample_id not in sample_ids
-    }
-    batch_codes = {record.reagent_batch for record in records if record.reagent_batch}
-    batch_ids = _ids(connection, BATCHES, batch_codes)
-    new_batches = {
-        record.reagent_batch: {
-            "code": record.reagent_batch,
-            "laboratory_id": record.laboratory_id,
-            "department_id": record.department_id,
-        }
-        for record in records
-        if record.reagent_batch and record.reagent_batch not in batch_ids
-    }
-    if new_samples:
-        connection.execute(insert(SAMPLES), list(new_samples.values()))
-        sample_ids |= _ids(connection, SAMPLES, set(new_samples))
-    if new_batches:
-        connection.execute(insert(BATCHES), list(new_batches.values()))
-        batch_ids |= _ids(connection, BATCHES, {code for code in new_batches if code})
-
-    inserts: list[dict[str, Any]] = []
-    updates: list[dict[str, Any]] = []
-    for record in records:
-        values = {
-            "ingestion_run_id": run_id,
-            "sample_id": sample_ids[record.sample_id],
-            "arrived_at": record.arrived_at,
-            "started_at": record.started_at,
-            "completed_at": record.completed_at,
-            "value": record.value,
-            "reagent_batch_id": batch_ids[record.reagent_batch] if record.reagent_batch else None,
-            "status": record.status,
-            "qc_status": record.qc_status,
-            "instrument_status": record.instrument_status,
-            "laboratory_id": record.laboratory_id,
-            "department_id": record.department_id,
-            "test_definition_id": record.test_definition_id,
-            "instrument_id": record.instrument_id,
-            "source_record_id": record.record_id,
-            "converted_from": record.converted_from,
-        }
-        (updates if record.record_id in stored else inserts).append(values)
-    if inserts:
-        connection.execute(insert(RESULTS), inserts)
-    if updates:
-        changing = (
-            "ingestion_run_id", "started_at", "completed_at", "value", "reagent_batch_id",
-            "status", "qc_status", "instrument_status", "instrument_id", "converted_from",
-        )  # fmt: skip
-        connection.execute(
-            update(RESULTS)
-            .where(RESULTS.c.source_record_id == bindparam("record"))
-            .values({name: bindparam(f"new_{name}") for name in changing}),
-            [
-                {"record": row["source_record_id"], **{f"new_{n}": row[n] for n in changing}}
-                for row in updates
-            ],
-        )

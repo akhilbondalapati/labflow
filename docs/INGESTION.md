@@ -32,20 +32,58 @@ flowchart LR
     read & validate & resolve -->|refused| rejected[("rejected_records")]
 ```
 
-Each file is one row in `ingestion_runs`, with its name, SHA-256 checksum, times, counts and
-outcome. Rows, rejections and counts of a batch are committed in one transaction, and the
-database itself checks that `received = accepted + rejected + duplicates`.
+Each file is one row in `ingestion_runs`, with its name, SHA-256 checksum, times, counts,
+attempts and outcome. Rows, rejections and counts of a batch are committed in one transaction,
+and the database itself checks that `received = accepted + rejected + duplicates`.
 
 - **Memory does not grow with the file.** Only one batch is held at a time, and a single row
   may have at most 64 KiB. Tests check this for each format.
 - **Damage stays local.** In the line-based formats a broken row cannot affect the next one.
   The price is that a quoted CSV value cannot contain a line break. No LabFlow field needs one.
 - **A JSON array is less forgiving.** After broken syntax nothing shows where the next record
-  starts, so the run fails there. Batches before that point stay stored.
+  starts, so the run fails there. Batches before that point stay stored, and the other files of a
+  folder are still ingested. The command then exits with status 1.
 - **Files are ingested once.** A file whose checksum belongs to a successful run is skipped,
-  so a folder that receives a new file each day can be ingested repeatedly. `--again` forces
-  a second pass, for example after the catalog was extended.
+  so a folder that receives a new file each day can be ingested repeatedly. `--again` starts
+  over with a new run, for example after the catalog was extended. It adds no result twice, but
+  rows that are still rejected are quarantined again under the new run.
 - **One ingestion runs at a time**, enforced by a PostgreSQL advisory lock.
+
+## Loading
+
+By the time a batch is written, every conflict is resolved, so its rows are either new or
+updates.
+
+- **New rows** go straight into their tables with `COPY`.
+- **Updates**, such as a queued test that is now completed, are copied into a temporary
+  staging table and applied with one `UPDATE ... FROM`.
+- **Unique constraints are the safety net.** If a bug let a repeated record through, the batch
+  would fail instead of storing it twice.
+
+`COPY` is not a feature of SQLAlchemy, so [loading.py](../backend/app/ingestion/loading.py)
+uses the psycopg connection underneath it. [ADR 0008](adr/0008-copy-and-resumable-runs.md) explains
+these choices.
+
+## Interruptions
+
+Run the same command again. An unfinished file continues after its last complete batch, in the
+same run, whatever stopped it.
+
+- **The position is part of the batch.** `last_line` is committed in the same transaction as
+  the rows, so it can never be ahead of them or behind.
+- **A file is recognised by its content.** A repaired file has another checksum and therefore
+  starts from its first row. Rows already stored then count as duplicates.
+- **A killed process leaves its run marked `running`.** The next ingestion of any file changes
+  that to `failed`. It can be sure, because it holds the lock that every ingestion needs.
+- **`attempts` and `active_seconds`** show how often a run was started and how long it worked.
+  The pause between two attempts is not counted.
+
+A test stops a real load in the middle of its fourth batch, once by killing the process and once
+by cutting its database connection. In both cases nothing of that batch is stored, and after
+the next run the database has the same content as after an undisturbed load.
+
+After `kill -9`, PostgreSQL may need a moment to notice that the client is gone. Until then a new
+ingestion reports that another one is running.
 
 ## Validation
 
@@ -111,16 +149,67 @@ The simulator writes an answer key that says what should happen to every row
 | Rejected | 4,256 | 4,256, the same lines with the matching reason |
 | Duplicates | 1,565 | 1,565 |
 
+The totals of the million-row dataset match its answer key too: 1,015,144 accepted, 23,913
+rejected and 8,346 duplicates.
+
 A test repeats this comparison in CI with smaller datasets in all three formats. The simulator
 only produces faults it was designed to produce, so agreement shows that the rules are
 implemented correctly, not that they cover everything a real laboratory might send. Other
 cases, such as progress updates and unknown codes, have tests of their own.
 
+## Speed
+
+A million records take 57 seconds, or 18,396 records per second. The target was 1,000.
+
+| Records | Median time | Records per second | Slowest run | Peak memory |
+|---|---|---|---|---|
+| 10,000 | 0.54 s | 18,404 | 16,832 | 111 MB |
+| 100,000 | 5.20 s | 19,248 | 18,571 | 112 MB |
+| 1,047,403 | 56.9 s | 18,396 | 17,688 | 112 MB |
+
+Speed hardly falls and memory does not grow as the file and the tables get larger. In the
+database, a million results with their indexes take 208 MB, and their samples 60 MB.
+
+| Way of writing, 20,000 records | Records per second |
+|---|---|
+| Single inserts | 1,558 |
+| Batched inserts | 10,676 |
+| COPY | 19,232 |
+
+| Batch size, 100,000 records | Records per second | Peak memory |
+|---|---|---|
+| 500 | 14,976 | 95 MB |
+| 2,000 | 18,685 | 101 MB |
+| 5,000 (default) | 19,813 | 112 MB |
+| 20,000 | 20,074 | 174 MB |
+
+A larger batch gains about 1%, less than the difference between runs, and loses more work when it
+is interrupted. The default therefore stays at 5,000.
+
+Most of the remaining time is spent in PostgreSQL. Python uses 1.8 of the 5 seconds for 100,000
+records. Checking the four composite foreign keys costs about 2 seconds, and
+[ADR 0008](adr/0008-copy-and-resumable-runs.md) explains why they stay.
+
+How this was measured:
+
+- Each time covers a complete ingestion: checksum, reading, validation, duplicate checks,
+  storing and quarantine. The input includes damaged and repeated rows.
+- Medians of three runs, each in a new process with empty tables. The variants took turns. All
+  runs are in [ingestion_benchmark.json](../benchmarks/results/ingestion_benchmark.json), dated
+  in UTC.
+- Apple M3 Pro, PostgreSQL 18.7 with default settings in Docker with 4 CPUs and 6 GB, 5,000 rows
+  per batch unless stated, one ingestion and no other load. This is a local measurement. A
+  deployed database behind a network would give other numbers, especially for single inserts,
+  which wait for an answer after every row.
+- Every method committed the same batches. Single inserts would be slower still with a commit
+  per row.
+- Peak memory is that of the Python process, not of PostgreSQL.
+
+`make benchmark-ingestion` repeats it in about six minutes.
+
 ## Not built yet
 
-- Resuming an interrupted run at `last_line`. Until then, ingest the file again: the stored
-  rows count as duplicates, but rows that were rejected are quarantined once more under the
-  new run. A process that is killed leaves its run marked `running`.
-- Faster loading with COPY, and measured throughput. Both are part of Session 5.
+- Starting an ingestion through the API. It will need a background worker, because a large
+  file must not block a request.
 - Turnaround, waiting and run times are not stored. They are differences between times that
   every result already has, so queries will calculate them.
