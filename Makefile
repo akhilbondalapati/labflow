@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down watch logs dev-api dev-web migrate data data-million benchmark-indexes check lint test test-unit build
+.PHONY: help setup up down watch logs dev-api dev-web migrate data data-million ingest benchmark-indexes check lint test test-unit build
 
 help: ## Show this help
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-17s %s\n", $$1, $$2}'
@@ -39,6 +39,10 @@ data: ## Generate the default synthetic dataset in data/default
 
 data-million: ## Generate about one million records in data/million
 	cd simulation && uv run python -m labsim --config configs/million.toml --out ../data/million --force
+
+ingest: ## Load the catalog, then the default dataset (run `make data` and `make up` first)
+	cd backend && uv run --env-file ../.env python -m app.ingestion catalog
+	cd backend && uv run --env-file ../.env python -m app.ingestion files ../data/default/source
 
 benchmark-indexes: ## Time the named queries with and without indexes (about 1 minute)
 	cd simulation && uv run python -m labsim --config configs/clean-million.toml --out ../data/clean-million --force
