@@ -87,8 +87,9 @@ class RejectedRecord(Base):
     errors: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)  # every problem found
     raw: Mapped[str]
     # Read from the row when possible, so that rejection rates can be followed over time and
-    # by department. A damaged row may not reveal them.
+    # by place. A damaged row may not reveal them.
     laboratory_id: Mapped[int | None] = mapped_column(ForeignKey("laboratories.id"))
     department_id: Mapped[int | None] = mapped_column(ForeignKey("departments.id"))
+    instrument_id: Mapped[int | None] = mapped_column(ForeignKey("instruments.id"))
     occurred_at: Mapped[datetime | None]
     created_at: Mapped[CreatedAt]

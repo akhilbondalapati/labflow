@@ -105,8 +105,8 @@ outside its reference range is accepted.
 | `sample_conflict` | The same sample with another laboratory, collection or arrival time |
 
 A rejected row keeps its exact text, its line number and every problem found, not only the
-first. Its laboratory, department and time are stored too when they can be read, so that
-rejection rates can be followed by department. For a JSON array, the element's number takes
+first. Its laboratory, department, instrument and time are stored too when they can be read, so
+that rejection rates can be followed by place. For a JSON array, the element's number takes
 the place of the line. Text that PostgreSQL cannot store is escaped, and a row over the limit
 is cut off there.
 

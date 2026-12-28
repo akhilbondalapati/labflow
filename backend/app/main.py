@@ -2,11 +2,12 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import FastAPI
 
 from app import __version__
-from app.api import health
+from app.api import analytics, health, records
 from app.core.config import Settings
 from app.core.database import build_engine
 from app.core.errors import register_error_handlers
@@ -37,4 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(RequestContextMiddleware)
     register_error_handlers(app)
     app.include_router(health.router)
+    unavailable: dict[int | str, dict[str, Any]] = {503: {"model": ErrorResponse}}
+    for router in (analytics.router, records.router):
+        app.include_router(router, prefix="/api/v1", responses=unavailable)
     return app

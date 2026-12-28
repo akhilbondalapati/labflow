@@ -1,0 +1,99 @@
+# API
+
+Read-only endpoints under `/api/v1`. With the stack running, <http://127.0.0.1:8001/docs> lists
+every parameter and response field.
+
+| Endpoint | Answers |
+|---|---|
+| `/analytics/filters` | Which laboratories, departments and test categories exist, and which days have data |
+| `/analytics/overview` | The main figures of a period |
+| `/analytics/throughput` | Arrived, completed, failed and open tests per hour or day |
+| `/analytics/turnaround-times` | How long tests took, by group and as a histogram |
+| `/analytics/utilization` | How busy each instrument was, and how often its tests failed |
+| `/analytics/data-quality` | Accepted and rejected rows per day, and the reasons |
+| `/instruments` | Instruments with their laboratory and department |
+| `/samples`, `/samples/{code}` | Samples, and one sample with all its tests |
+| `/ingestion/jobs`, `/ingestion/jobs/{id}`, `/ingestion/jobs/{id}/errors` | Ingested files, one file, and its rejected rows |
+
+```bash
+curl "http://127.0.0.1:8001/api/v1/analytics/overview?laboratory=LAB-01&start_date=2026-06-01&end_date=2026-06-07"
+```
+
+## Filters
+
+All analytics endpoints accept `start_date`, `end_date`, `laboratory`, `department` and
+`instrument`. All except data quality also accept `test_category`.
+
+- **Days are UTC days, and both dates are included.** Without dates, the answer covers the last 30
+  days that have data, because the simulated data does not end today. The response states the
+  period it used. A period may have at most 366 days.
+- **Mistakes are errors, not empty answers.** An unknown code or a misspelled parameter gives 422
+  and names the parameter. An empty answer would look like a quiet laboratory.
+
+## What the metrics mean
+
+| Metric | Definition |
+|---|---|
+| Arrived | Accepted tests, on the day they arrived |
+| Completed, failed | Tests that ended that way, on the day they ended |
+| Samples processed | Samples with at least one test that ended in the period |
+| Turnaround | From arrival to completion, for completed tests only. A failed test delivers no result |
+| Waiting, processing | The two parts of turnaround, before and after the start |
+| Backlog | Tests that had arrived but not ended at one moment |
+| Utilization | Time with at least one test running, divided by the length of the period |
+| Error rate | Failed / (completed + failed) |
+| Acceptance rate | Accepted / (accepted + rejected). Duplicates are neither |
+
+Some of these are easy to get wrong:
+
+- **Backlog is known for the past.** It follows from the stored times, so no snapshots are needed.
+  At midnight it is almost empty. `throughput?interval=hour` shows how it grows during the day.
+- **Runs that overlap are not added up.** Some instruments run several tests at once, and the sum
+  of their durations could exceed 24 hours a day. The time ranges are merged instead. Utilization
+  is therefore the share of time in use, not the share of capacity.
+- **A test that is still running is left out of utilization**, because its end is not known.
+- **A waiting test has no instrument.** With an instrument filter, `waiting` and the backlog of
+  `throughput` are null instead of zero.
+- **Rejected rows are counted once per file**, by the last complete run of that file. Otherwise
+  `--again` would count them twice.
+- **Some rejected rows are too damaged to place.** `unattributed` reports how many might belong to
+  the answer, so that the rate is not trusted more than it deserves.
+- **An instrument or laboratory without any tests is listed with zeros.** An instrument that is
+  down for a week should not disappear from the list.
+
+## Limits
+
+- **Lists have pages.** `limit` is 50 by default and 200 at most. Send `next_after` back as
+  `after` to continue. It is null on the last page. Pages are found by key, not by offset, so late
+  pages are as fast as early ones and new rows do not shift them.
+- **Throughput has at most 5,000 points.** A larger request gets 422 with advice.
+- **`raw` is cut at 2,000 characters** in the list of rejected rows, and `raw_truncated` says so.
+
+## Errors
+
+Errors have the shape described in [ARCHITECTURE.md](ARCHITECTURE.md#api-request-lifecycle).
+
+| Status | Code | Meaning |
+|---|---|---|
+| 404 | `not_found` | No such sample or job |
+| 422 | `validation_error` | `details` names each parameter that is wrong |
+| 503 | `database_unavailable` | The database is gone or too busy. Trying again may help |
+| 503 | `query_timeout` | Over 10 seconds. A shorter period may help |
+
+Each response is calculated in one read-only snapshot, so its numbers agree with each other even
+while a file is being ingested.
+
+## Types for the frontend
+
+`make types` writes the API's description to `frontend/openapi.json` and generates
+`frontend/src/types/schema.ts` from it. Both files are committed. A backend test fails if the first
+no longer matches the API, and a CI step fails if the second no longer matches the first. A changed
+response therefore cannot reach the frontend unnoticed.
+
+## How the numbers were checked
+
+A test simulates 20 days, ingests them, and calculates every metric a second time in plain Python
+from the source file and the simulator's answer key. It does this for nine combinations of filters
+and shares no code or SQL with the API. The rejected rows are the exception: they are read from the
+database, where a [different test](INGESTION.md#how-it-was-checked) compares them with the answer
+key. Smaller tests cover the edges, such as midnight, overlapping runs and damaged rows.

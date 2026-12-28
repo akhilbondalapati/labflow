@@ -115,7 +115,7 @@ The API cannot delete rows or change tables, so a flaw in it cannot erase the au
 To change the schema, edit the models and then run this from `backend/`:
 
 ```bash
-uv run --env-file ../.env alembic revision --autogenerate --rev-id 0004 -m "short description"
+uv run --env-file ../.env alembic revision --autogenerate --rev-id 0005 -m "short description"
 ```
 
 Always read the generated file. Alembic misses changed check constraints and leaves enum
