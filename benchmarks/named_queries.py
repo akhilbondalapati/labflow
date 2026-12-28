@@ -34,6 +34,13 @@ QUERIES: dict[str, str] = {
         WHERE instrument_id = :instrument AND completed_at >= :since AND completed_at < :until
         GROUP BY 1, 2
     """,
+    "backlog_at_a_moment": """
+        SELECT department_id, count(*)
+        FROM test_results
+        WHERE arrived_at < :until
+          AND (completed_at >= :until OR status IN ('queued', 'in_progress'))
+        GROUP BY 1
+    """,
     "open_work": """
         SELECT laboratory_id, department_id, status, count(*), min(arrived_at)
         FROM test_results
@@ -63,6 +70,7 @@ INDEXES: dict[str, tuple[str, ...]] = {
         "department_throughput",
         "turnaround_distribution",
         "instrument_run_times",
+        "backlog_at_a_moment",
     ),
     "ix_test_results_open": ("open_work",),
     "ix_test_results_sample": ("sample_detail",),

@@ -6,8 +6,6 @@ given only its source folder. See docs/adr/0004-separate-simulator.md.
 
 import csv
 import json
-import os
-import subprocess
 from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
@@ -17,11 +15,10 @@ from sqlalchemy import Engine, create_engine, text
 
 from app.ingestion.catalog import DEFAULT_CATALOG, read_catalog, store_catalog
 from app.ingestion.pipeline import ingest
-from tests.conftest import IngestionDatabase
+from tests.conftest import IngestionDatabase, simulate
 
 pytestmark = pytest.mark.integration
 
-SIMULATION = Path(__file__).parents[2] / "simulation"
 REASONS = {
     "duplicate_conflicting": "conflicting_duplicate",
     "missing_field": "missing_field",
@@ -42,13 +39,6 @@ def db(ingestion_db: IngestionDatabase) -> Iterator[Engine]:
         store_catalog(connection, read_catalog(DEFAULT_CATALOG))
     yield engine
     engine.dispose()
-
-
-def simulate(out: Path, *options: str) -> Path:
-    command = ["uv", "run", "--locked", "python", "-m", "labsim", "--out", str(out), *options]
-    environment = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
-    subprocess.run(command, cwd=SIMULATION, env=environment, check=True, capture_output=True)  # noqa: S603
-    return out
 
 
 def as_json_arrays(source: Path) -> None:

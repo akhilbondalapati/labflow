@@ -1,8 +1,10 @@
 import logging
 import os
+import subprocess
 from collections.abc import Iterator
 from dataclasses import dataclass
 from io import StringIO
+from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
@@ -19,6 +21,8 @@ from app.models import Base
 DEFAULT_TEST_URL = "postgresql+psycopg://labflow:labflow@127.0.0.1:5433/labflow_test"
 # Port 1 is never listening, so this gives a genuine connection failure without a mock.
 UNREACHABLE_URL = "postgresql+psycopg://labflow:s3cret-pw@127.0.0.1:1/labflow_test"
+
+SIMULATION = Path(__file__).parents[2] / "simulation"
 
 
 def make_settings(database_url: str, **overrides: object) -> Settings:
@@ -114,3 +118,11 @@ def ingestion_db(database_url: str) -> Iterator[IngestionDatabase]:
         connection.execute(text("DROP OWNED BY labflow_ingestion_test"))
         connection.execute(text("DROP ROLE labflow_ingestion_test"))
     engine.dispose()
+
+
+def simulate(out: Path, *options: str) -> Path:
+    """Run the simulator as a separate program, because the backend cannot import it."""
+    command = ["uv", "run", "--locked", "python", "-m", "labsim", "--out", str(out), *options]
+    environment = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
+    subprocess.run(command, cwd=SIMULATION, env=environment, check=True, capture_output=True)  # noqa: S603
+    return out
