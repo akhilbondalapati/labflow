@@ -37,6 +37,12 @@ The generator is a separate Python project that the API cannot import.
 [ADR 0004](adr/0004-separate-simulator.md) explains why, and
 [SIMULATION.md](SIMULATION.md) covers how it works.
 
+## Ingestion
+
+Ingestion is a command, `python -m app.ingestion`, that shares the backend's code and models
+but not the API process. It connects with the same restricted role, so it can add and update
+rows but never delete them. [INGESTION.md](INGESTION.md) describes the steps and rules.
+
 ## API request lifecycle
 
 ```mermaid
