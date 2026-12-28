@@ -12,11 +12,15 @@ frontend. [ADR 0001](adr/0001-modular-monolith.md) explains why.
 flowchart LR
     browser[Browser] -->|"127.0.0.1:8081"| web["web<br/>nginx + React bundle"]
     web -->|"/api, /health, /ready"| api["api<br/>FastAPI + Uvicorn"]
-    api -->|"connection pool"| db[("db<br/>PostgreSQL 18")]
+    api -->|"labflow_api role<br/>rows only"| db[("db<br/>PostgreSQL 18")]
+    migrate["migrate<br/>runs once, then exits"] -->|"owner role"| db
 ```
 
 The browser only ever calls its own origin, and nginx (or Vite in development) forwards API
 paths. The API therefore needs no CORS configuration.
+
+The API starts only after `migrate` has brought the schema up to date. Tables, constraints,
+indexes and roles are described in [DATABASE.md](DATABASE.md).
 
 ## Synthetic data
 

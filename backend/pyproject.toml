@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Laboratory data engineering and predictive analytics platform"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "alembic>=1.20.1",
     "fastapi>=0.169.1",
     "psycopg[binary]>=3.3.11",
     "pydantic-settings>=2.16.4",
@@ -14,9 +15,14 @@ dependencies = [
 [tool.uv]
 package = false
 
+[tool.alembic]
+script_location = "%(here)s/migrations"
+prepend_sys_path = ["."]
+file_template = "%%(rev)s_%%(slug)s"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = [".", "../benchmarks"]
 addopts = "-ra --strict-markers --strict-config"
 markers = ["integration: needs a running PostgreSQL server"]
 filterwarnings = ["error"]
@@ -39,12 +45,14 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "PT", "RUF", "S", "ASYNC",
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
+"migrations/versions/**" = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["app", "tests"]
+mypy_path = "../benchmarks"
+files = ["app", "migrations", "tests", "../benchmarks"]
 
 [dependency-groups]
 dev = [

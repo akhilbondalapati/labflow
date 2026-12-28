@@ -4,9 +4,9 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 
 ## Current state
 
-- **Finished:** Session 1, foundation, and Session 2, data generator (both 2026-12-27)
-- **Next:** Session 3, database schema and migrations, [issue 2](https://github.com/akhilbondalapati/labflow/issues/2). Not started, needs Akhil's go-ahead.
-- **Branch:** `feat/data-generator`, with a pull request into `main`. Start Session 3 from `main` once it is merged.
+- **Finished:** Sessions 1 to 3: foundation, data generator, database schema
+- **Next:** Session 4, extraction, validation and quarantine, [issue 3](https://github.com/akhilbondalapati/labflow/issues/3). Not started, needs Akhil's go-ahead.
+- **Branch:** `feat/database-schema`, with a pull request into `main`. Start Session 4 from `main` once it is merged.
 
 ## Roadmap
 
@@ -14,8 +14,8 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 |---|---|---|---|
 | 1 | Repository, containers, API and frontend skeleton, CI | | Done |
 | 2 | Synthetic data generator | [1](https://github.com/akhilbondalapati/labflow/issues/1) | Done |
-| 3 | Database schema and migrations | [2](https://github.com/akhilbondalapati/labflow/issues/2) | Next |
-| 4 | Extraction, validation, quarantine | [3](https://github.com/akhilbondalapati/labflow/issues/3) | |
+| 3 | Database schema and migrations | [2](https://github.com/akhilbondalapati/labflow/issues/2) | Done |
+| 4 | Extraction, validation, quarantine | [3](https://github.com/akhilbondalapati/labflow/issues/3) | Next |
 | 5 | Bulk loading, idempotency, ingestion benchmarks | [4](https://github.com/akhilbondalapati/labflow/issues/4) | |
 | 6 | Analytics API | [5](https://github.com/akhilbondalapati/labflow/issues/5) | |
 | 7-8 | Anomaly detection and evaluation | [6](https://github.com/akhilbondalapati/labflow/issues/6) | |
@@ -28,8 +28,8 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 
 ## Performance targets
 
-Only test coverage has been measured. The generator can produce 1,047,403 rows, but nothing
-has been ingested yet.
+Only test coverage has been measured. A million clean rows were loaded for the index
+benchmark, but with a simple script, so they say nothing about the ingestion pipeline.
 
 | Metric | Target | Measured |
 |---|---|---|
@@ -38,12 +38,13 @@ has been ingested yet.
 | Analytical API P95 latency | < 200 ms | |
 | Anomaly detection F1 | ≥ 0.90 | |
 | Seven-day forecast MAPE | < 15% | |
-| Backend test coverage | ≥ 85% | 100% of the backend so far |
+| Backend test coverage | ≥ 85% | 99% of the backend so far |
 
 ## Decisions
 
 Recorded decisions are in [docs/adr](docs/adr): one service and one database, synchronous
-database access, TypeScript 6 with ESLint, and a separate simulator project.
+database access, TypeScript 6 with ESLint, a separate simulator project, guarded duplicate
+columns, and a BRIN index for time ranges.
 
 Additions to the specification:
 
@@ -54,12 +55,17 @@ Additions to the specification:
 
 Proposals for later sessions, not decided yet:
 
-- **Session 3:** the `queued` status has no instrument, start time or batch, so those columns
-  must allow nulls, with a check constraint per status.
+- **Session 4:** decide how reference data (laboratories, instruments, tests, conversions)
+  gets into the database. If unknown codes in a file created it, a typo would become a new
+  instrument, so loading it separately is safer.
+- **Session 4:** also decide what to do when two rows of one sample disagree on its times.
 - **Session 4:** test ingestion against `ground_truth/manifest.json`, which lists how many
   rows a correct pipeline accepts, rejects and skips.
 - **Session 5:** run ingestion in a worker that claims jobs from PostgreSQL, instead of
   adding Redis.
+- **Session 5:** measure what the four composite foreign keys cost on insert.
+- **Session 10:** precompute daily totals. Counting a full year of a million results takes
+  about 270 ms, and no index helps.
 - **Session 6:** generate the frontend's TypeScript types from the OpenAPI schema. They are
   written by hand today, so the two sides can drift apart.
 - **Sessions 7-8:** score detection over several seeds, since one can be lucky. Choose a
@@ -79,16 +85,29 @@ Proposals for later sessions, not decided yet:
 
 - The API has no authentication. All ports are bound to loopback, so do not expose the stack
   to a network.
-- The API connects as the database superuser that the PostgreSQL image creates. Session 3
-  should add a role with fewer privileges.
+- Rows can only be deleted by the database owner. That is deliberate, but it means there is no
+  retention or cleanup feature.
+- Backend tests replace their databases, so two test runs against one server at the same time
+  would collide.
 - Node.js 25 prints an engine warning because Vitest supports 24 and 26. CI and the
   containers use 24.
 - The repository has no license yet, so by default others may not reuse the code.
-
 - The simulated period ends at midnight, when laboratories are quiet, so the final backlog is
   only a few records. A live backlog display will need a cutoff during the day.
 
 ## Session log
+
+### Session 3, 2026-12-27
+
+Added 13 tables, two reversible migrations, and a `migrate` service that runs before the API.
+The API now uses its own role, which cannot delete rows or change tables. The backend has 150
+tests. Every constraint has at least one, and every index must serve a named query.
+
+Two things to remember. Alembic's draft typed `sample_id` as a 32-bit integer although it
+refers to a 64-bit key, so generated migrations must be read. And the indexes that were
+planned turned out not to be worth their size once they were measured (ADR 0006).
+
+If your `.env` is older than this session, copy the new values from `.env.example`.
 
 ### Session 2, 2026-12-27
 

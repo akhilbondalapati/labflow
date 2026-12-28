@@ -1,8 +1,8 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down watch logs dev-api dev-web data data-million check lint test test-unit build
+.PHONY: help setup up down watch logs dev-api dev-web migrate data data-million benchmark-indexes check lint test test-unit build
 
 help: ## Show this help
-	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-13s %s\n", $$1, $$2}'
+	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-17s %s\n", $$1, $$2}'
 
 setup: ## Create .env and install all dependencies
 	@test -f .env || cp .env.example .env
@@ -24,10 +24,15 @@ logs: ## Follow logs from all services
 
 dev-api: ## Run the API on the host with reload (stop the api container first)
 	docker compose up --detach --wait db
+	cd backend && uv run --env-file ../.env python -m app.migrate
 	cd backend && uv run --env-file ../.env uvicorn --factory app.main:create_app --reload --port 8001
 
 dev-web: ## Run the frontend on the host with hot reload, at localhost:5174
 	cd frontend && npm run dev
+
+migrate: ## Update the database schema (`make up` does this too)
+	docker compose up --detach --wait db
+	docker compose run --build --rm migrate
 
 data: ## Generate the default synthetic dataset in data/default
 	cd simulation && uv run python -m labsim --out ../data/default --force
@@ -35,10 +40,16 @@ data: ## Generate the default synthetic dataset in data/default
 data-million: ## Generate about one million records in data/million
 	cd simulation && uv run python -m labsim --config configs/million.toml --out ../data/million --force
 
+benchmark-indexes: ## Time the named queries with and without indexes (about 1 minute)
+	cd simulation && uv run python -m labsim --config configs/clean-million.toml --out ../data/clean-million --force
+	docker compose up --detach --wait db
+	cd backend && PYTHONPATH=.:../benchmarks uv run --env-file ../.env python ../benchmarks/index_benchmark.py \
+		../data/clean-million/source/records.csv --out ../benchmarks/results/index_benchmark.json
+
 check: lint test build ## Run everything CI runs, except the container job
 
 lint: ## Lint and type-check every project
-	cd backend && uv run ruff format --check . && uv run ruff check . && uv run mypy
+	cd backend && uv run ruff format --check . ../benchmarks && uv run ruff check . ../benchmarks && uv run mypy
 	cd simulation && uv run ruff format --check . && uv run ruff check . && uv run mypy
 	cd frontend && npm run lint && npm run typecheck
 

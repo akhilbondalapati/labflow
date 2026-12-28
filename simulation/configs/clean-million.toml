@@ -1,0 +1,10 @@
+# About one million records with no anomalies and no damage. The index benchmark loads this
+# without the ingestion pipeline, so the rows must not need validation.
+days = 365
+laboratories = 8
+
+[episodes]
+prevalence = 0
+
+[faults]
+prevalence = 0
