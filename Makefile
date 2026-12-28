@@ -1,12 +1,13 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down watch logs dev-api dev-web check lint test test-unit build
+.PHONY: help setup up down watch logs dev-api dev-web data data-million check lint test test-unit build
 
 help: ## Show this help
-	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
+	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-13s %s\n", $$1, $$2}'
 
-setup: ## Create .env and install backend and frontend dependencies
+setup: ## Create .env and install all dependencies
 	@test -f .env || cp .env.example .env
 	cd backend && uv sync --locked
+	cd simulation && uv sync --locked
 	cd frontend && npm ci
 
 up: ## Build and start the full stack, then wait until it is healthy
@@ -28,13 +29,21 @@ dev-api: ## Run the API on the host with reload (stop the api container first)
 dev-web: ## Run the frontend on the host with hot reload, at localhost:5174
 	cd frontend && npm run dev
 
+data: ## Generate the default synthetic dataset in data/default
+	cd simulation && uv run python -m labsim --out ../data/default --force
+
+data-million: ## Generate about one million records in data/million
+	cd simulation && uv run python -m labsim --config configs/million.toml --out ../data/million --force
+
 check: lint test build ## Run everything CI runs, except the container job
 
-lint: ## Lint and type-check both projects
+lint: ## Lint and type-check every project
 	cd backend && uv run ruff format --check . && uv run ruff check . && uv run mypy
+	cd simulation && uv run ruff format --check . && uv run ruff check . && uv run mypy
 	cd frontend && npm run lint && npm run typecheck
 
-test: ## Run all tests with backend coverage (starts the database)
+test: ## Run all tests with coverage (starts the database)
+	cd simulation && uv run pytest --cov
 	docker compose up --detach --wait db
 	cd backend && uv run pytest --cov
 	cd frontend && npm test

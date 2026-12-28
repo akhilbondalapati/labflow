@@ -12,9 +12,15 @@ validated and must not be used for clinical decisions.
 
 ## Status
 
-The foundation is in place: a FastAPI service, a PostgreSQL database, a React frontend that
-shows live system status, a containerised environment and CI. Data generation, ingestion,
-analytics and models are not built yet. [DEVELOPMENT.md](DEVELOPMENT.md) has the roadmap.
+Built so far:
+
+- **Foundation:** a FastAPI service, PostgreSQL, a React page with live system status, a
+  containerised environment and CI.
+- **Data generator:** a laboratory simulation with queues, instrument failures and damaged
+  records, plus a separate answer key. See [the simulation guide](docs/SIMULATION.md).
+
+Ingestion, analytics and models are not built yet. [DEVELOPMENT.md](DEVELOPMENT.md) has the
+roadmap.
 
 ## Run it
 
@@ -32,6 +38,15 @@ make up
 | PostgreSQL | `127.0.0.1:5433` |
 
 Ports can be changed in `.env`. `make down` stops everything and keeps the data.
+
+## Generate data
+
+```bash
+make data
+```
+
+This writes about 189,000 synthetic records to `data/default/source`. It needs
+[uv](https://docs.astral.sh/uv/) but not Docker. The same seed always gives the same file.
 
 ## Develop
 
@@ -52,11 +67,13 @@ lists the other commands.
 | API | Python 3.12, FastAPI, Pydantic, SQLAlchemy, psycopg 3 |
 | Database | PostgreSQL 18 |
 | Frontend | React, TypeScript, Vite, Tailwind CSS, TanStack Query |
+| Simulation | Python, NumPy |
 | Quality | pytest, mypy, Ruff, Vitest, ESLint, GitHub Actions |
 
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
+- [Synthetic data: design and assumptions](docs/SIMULATION.md)
 - [Decision records](docs/adr)
 - [Development log and roadmap](DEVELOPMENT.md)
 - [Full specification](SPEC.md)
