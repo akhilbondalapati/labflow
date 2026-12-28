@@ -18,6 +18,8 @@ Built so far:
   containerised environment and CI.
 - **Data generator:** a laboratory simulation with queues, instrument failures and damaged
   records, plus a separate answer key. See [the simulation guide](docs/SIMULATION.md).
+- **Database schema:** 13 tables with tested constraints, reversible migrations and indexes
+  chosen by measurement. See [the database guide](docs/DATABASE.md).
 
 Ingestion, analytics and models are not built yet. [DEVELOPMENT.md](DEVELOPMENT.md) has the
 roadmap.
@@ -65,7 +67,7 @@ lists the other commands.
 | Part | Technology |
 |---|---|
 | API | Python 3.12, FastAPI, Pydantic, SQLAlchemy, psycopg 3 |
-| Database | PostgreSQL 18 |
+| Database | PostgreSQL 18, Alembic |
 | Frontend | React, TypeScript, Vite, Tailwind CSS, TanStack Query |
 | Simulation | Python, NumPy |
 | Quality | pytest, mypy, Ruff, Vitest, ESLint, GitHub Actions |
@@ -73,6 +75,7 @@ lists the other commands.
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
+- [Database: tables, rules and indexes](docs/DATABASE.md)
 - [Synthetic data: design and assumptions](docs/SIMULATION.md)
 - [Decision records](docs/adr)
 - [Development log and roadmap](DEVELOPMENT.md)
