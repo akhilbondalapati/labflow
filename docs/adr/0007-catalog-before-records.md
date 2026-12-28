@@ -35,4 +35,4 @@ belong to that laboratory and department.
   the catalog, because stored results were interpreted with them. Correcting one needs a
   migration that also corrects the results.
 - The catalog lists the three laboratories of the default dataset. The million-row dataset has
-  eight, so it needs a larger catalog.
+  eight, so the benchmark extends the catalog for its own database.

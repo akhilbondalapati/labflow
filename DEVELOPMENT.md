@@ -4,9 +4,11 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 
 ## Current state
 
-- **Finished:** Sessions 1 to 4: foundation, data generator, database schema, validation and quarantine
-- **Next:** Session 5, bulk loading, idempotency and benchmarks, [issue 4](https://github.com/akhilbondalapati/labflow/issues/4). Not started, needs Akhil's go-ahead.
-- **Branch:** `feat/ingestion`, with a pull request into `main`. Start Session 5 from `main` once it is merged.
+- **Finished:** Sessions 1 to 5: foundation, data generator, database schema, ingestion with
+  validation, bulk loading and benchmarks
+- **Next:** Session 6, analytics API, [issue 5](https://github.com/akhilbondalapati/labflow/issues/5). Not started, needs Akhil's go-ahead.
+- **Branch:** `feat/bulk-loading`, with a pull request into `main`. Start Session 6
+  from `main` once it is merged.
 
 ## Roadmap
 
@@ -16,8 +18,8 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 | 2 | Synthetic data generator | [1](https://github.com/akhilbondalapati/labflow/issues/1) | Done |
 | 3 | Database schema and migrations | [2](https://github.com/akhilbondalapati/labflow/issues/2) | Done |
 | 4 | Extraction, validation, quarantine | [3](https://github.com/akhilbondalapati/labflow/issues/3) | Done |
-| 5 | Bulk loading, idempotency, ingestion benchmarks | [4](https://github.com/akhilbondalapati/labflow/issues/4) | Next |
-| 6 | Analytics API | [5](https://github.com/akhilbondalapati/labflow/issues/5) | |
+| 5 | Bulk loading, idempotency, ingestion benchmarks | [4](https://github.com/akhilbondalapati/labflow/issues/4) | Done |
+| 6 | Analytics API | [5](https://github.com/akhilbondalapati/labflow/issues/5) | Next |
 | 7-8 | Anomaly detection and evaluation | [6](https://github.com/akhilbondalapati/labflow/issues/6) | |
 | 9 | Workload forecasting | [7](https://github.com/akhilbondalapati/labflow/issues/7) | |
 | 10 | API performance | [8](https://github.com/akhilbondalapati/labflow/issues/8) | |
@@ -28,13 +30,12 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 
 ## Performance targets
 
-Only test coverage has been measured properly. The pipeline has processed the default dataset
-of 189,202 rows, but throughput stays empty until Session 5 benchmarks it.
+Measured locally on an Apple M3 Pro. [INGESTION.md](docs/INGESTION.md#speed) has the method.
 
 | Metric | Target | Measured |
 |---|---|---|
-| Records processed | 100,000+ | |
-| Ingestion throughput | 1,000+ records/s | |
+| Records processed | 100,000+ | 1,047,403 |
+| Ingestion throughput | 1,000+ records/s | 18,396 records/s over a million records |
 | Analytical API P95 latency | < 200 ms | |
 | Anomaly detection F1 | ≥ 0.90 | |
 | Seven-day forecast MAPE | < 15% | |
@@ -44,7 +45,8 @@ of 189,202 rows, but throughput stays empty until Session 5 benchmarks it.
 
 Recorded decisions are in [docs/adr](docs/adr): one service and one database, synchronous
 database access, TypeScript 6 with ESLint, a separate simulator project, guarded duplicate
-columns, a BRIN index for time ranges, and a catalog that records cannot extend.
+columns, a BRIN index for time ranges, a catalog that records cannot extend, and COPY with
+resumable runs.
 
 Additions to the specification:
 
@@ -55,15 +57,11 @@ Additions to the specification:
 
 Proposals for later sessions, not decided yet:
 
-- **Session 5:** resume at `ingestion_runs.last_line`, and decide what happens to a run that a
-  killed process left as `running`. Holding the ingestion lock proves that nobody is working
-  on it.
-- **Session 5:** the million-row dataset has eight laboratories, and the catalog lists three.
-- **Session 5:** one run of the default dataset took 17 s, of which Python used 5 s. Most of
-  the time is therefore spent on the inserts, which is where COPY should help.
-- **Session 5:** run ingestion in a worker that claims jobs from PostgreSQL, instead of
-  adding Redis.
-- **Session 5:** measure what the four composite foreign keys cost on insert.
+- **When ingestion gets an API endpoint:** run it in a worker that claims `pending` runs from
+  PostgreSQL, instead of adding Redis. It was left out of Session 5 because nothing could
+  create such a job yet.
+- **Session 13:** `benchmarks/ingestion_benchmark.py` measures 10,000, 100,000 and a million
+  records. What is missing from issue 10 is 500,000 and the charts.
 - **Session 10:** precompute daily totals. Counting a full year of a million results takes
   about 270 ms, and no index helps.
 - **Session 6:** generate the frontend's TypeScript types from the OpenAPI schema. They are
@@ -96,6 +94,22 @@ Proposals for later sessions, not decided yet:
   only a few records. A live backlog display will need a cutoff during the day.
 
 ## Session log
+
+### Session 5, 2026-12-27
+
+Loading now uses COPY, interrupted runs continue, and ingestion has a benchmark. A million
+records take 57 s, and the counts match the answer key. The backend has 319 tests.
+
+Decided here (ADR 0008): new rows are copied straight into their tables, a staging table is used
+only for updates, and the composite foreign keys stay although they take about 40% of the time.
+A file that cannot be read no longer stops the other files of its folder.
+
+A test cuts off a real load in the middle of a batch and compares the outcome with an
+undisturbed one. It found a bug on its first run: after a lost connection, a failing rollback hid
+the original error. Of 13 bugs planted one at a time, 12 were caught. The thirteenth, forgetting
+the working time of earlier attempts, led to one more assertion.
+
+Alembic again left out a new check constraint, so the generated migration was completed by hand.
 
 ### Session 4, 2026-12-27
 
