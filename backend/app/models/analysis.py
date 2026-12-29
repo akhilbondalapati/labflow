@@ -18,6 +18,17 @@ class Severity(StrEnum):
     HIGH = "high"
 
 
+class Category(StrEnum):
+    TURNAROUND_TIME = "turnaround_time"
+    FAILURE_RATE = "failure_rate"
+    WORKLOAD = "workload"
+    PERFORMANCE_DEGRADATION = "performance_degradation"
+    MEASUREMENT_SHIFT = "measurement_shift"
+    QUEUE_LENGTH = "queue_length"
+    REJECTION_RATE = "rejection_rate"
+    INSTRUMENT_OUTAGE = "instrument_outage"
+
+
 class ModelVersion(Base):
     """A method with fixed parameters, the data it was fitted on and how well it scored."""
 
@@ -25,7 +36,10 @@ class ModelVersion(Base):
     __table_args__ = (
         UniqueConstraint("purpose", "name", "version"),
         CheckConstraint("purpose IN ('anomaly_detection', 'forecasting')", name="purpose_known"),
-        CheckConstraint("trained_from < trained_to", name="training_window_ordered"),
+        CheckConstraint(
+            "trained_from < trained_to AND num_nulls(trained_from, trained_to) <> 1",
+            name="training_window_ordered",
+        ),
     )
 
     id: Mapped[IntId]
@@ -34,8 +48,12 @@ class ModelVersion(Base):
     version: Mapped[str]
     parameters: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'"))
     metrics: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'"))
-    trained_from: Mapped[datetime]
-    trained_to: Mapped[datetime]
+    # Null for a method that is not trained once, but follows the most recent weeks.
+    trained_from: Mapped[datetime | None]
+    trained_to: Mapped[datetime | None]
+    # The last time it was applied, and up to which moment of the data.
+    last_run_at: Mapped[datetime | None]
+    checked_until: Mapped[datetime | None]
     created_at: Mapped[CreatedAt]
 
 
@@ -55,18 +73,20 @@ class DetectedAnomaly(Base):
             "laboratory_id",
             "department_id",
             "instrument_id",
-            "window_start",
+            "detected_at",
             name="uq_detected_anomalies_finding",
             postgresql_nulls_not_distinct=True,
         ),
         CheckConstraint(
             "category IN ('turnaround_time', 'failure_rate', 'workload',"
-            " 'performance_degradation', 'measurement_shift', 'queue_length', 'rejection_rate')",
+            " 'performance_degradation', 'measurement_shift', 'queue_length', 'rejection_rate',"
+            " 'instrument_outage')",
             name="category_known",
         ),
         CheckConstraint("window_start < window_end", name="window_ordered"),
         # An alert cannot be raised before the data it is based on exists.
         CheckConstraint("detected_at >= window_end", name="detected_after_window"),
+        CheckConstraint("resolved_at > detected_at", name="resolved_after_detection"),
         CheckConstraint(
             "least(score, observed, expected) > '-Infinity'"
             " AND greatest(score, observed, expected) < 'Infinity'",
@@ -85,6 +105,8 @@ class DetectedAnomaly(Base):
     window_end: Mapped[datetime]
     # In data time, so detection delay can be measured on historical data.
     detected_at: Mapped[datetime]
+    # Null while the anomaly lasts, as far as the data shows.
+    resolved_at: Mapped[datetime | None]
     score: Mapped[float]
     observed: Mapped[float]
     expected: Mapped[float]
