@@ -21,6 +21,7 @@ from app.anomaly_detection.statistics import (
 )
 from app.models.analysis import Category, Severity
 
+NOT_HERE = -np.inf  # The score where another signal covers the same finding.
 CORE = ("score", "observed", "expected", "effect", "window")
 
 
@@ -363,8 +364,8 @@ def measurement_shift(data: Observations, config: DetectionConfig) -> list[Signa
         np.stack([ratios[data.parent == d].min(axis=0) for d in range(len(data.departments))])
         >= 1.6
     )
-    whole.score = np.where(shared, whole.score, 0)
-    single.score = np.where(shared[data.parent], 0, single.score)
+    whole.score = np.where(shared, whole.score, NOT_HERE)
+    single.score = np.where(shared[data.parent], NOT_HERE, single.score)
     return [single, whole]
 
 

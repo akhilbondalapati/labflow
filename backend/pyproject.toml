@@ -56,6 +56,10 @@ plugins = ["pydantic.mypy"]
 mypy_path = "../benchmarks"
 files = ["app", "migrations", "tests", "../benchmarks"]
 
+[[tool.mypy.overrides]]
+module = "sklearn.*"
+ignore_missing_imports = true
+
 [dependency-groups]
 dev = [
     "httpx2>=2.18.2",
@@ -63,5 +67,6 @@ dev = [
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.8",
+    "scikit-learn>=1.10.0",
     "scipy-stubs>=1.18.1.3",
 ]

@@ -143,3 +143,19 @@ written down before any of it was run:
 - **Smallest size.** An anomaly counts from 10 affected records. Scores are reported with and
   without this limit.
 - **The warm-up is left out,** with anomalies that start in it and their alerts.
+
+Added in Session 8, after trying the scoring on seeds 1 to 4 and before generating the reserved data:
+
+- **The main result** is LabFlow's detection as it is shipped, with the thresholds from Session 7,
+  for anomalies of 10 or more records.
+- **Every method gets the same treatment:** the same evidence, the same condition on the size of the
+  effect, and the same rules for opening and closing an alert. Only the score differs.
+- **Thresholds** of the other methods are chosen per category from one list, for the best F1 on days
+  61 to 120 of all ten datasets together. LabFlow's scores are also tested this way.
+- **One alert is credited to one anomaly.** A repeated alert counts neither for nor against
+  precision. Precision with repeats counted as false is reported as well.
+- **An alert for an anomaly that does not count,** because it is too small or began before day 121,
+  is left out.
+- **Uncertainty** comes from drawing the ten datasets again 2,000 times.
+- **Nothing is changed after seeing the results.** If an error in the scoring is found later, it is
+  corrected and reported.
