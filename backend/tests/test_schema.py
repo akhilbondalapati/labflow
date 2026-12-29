@@ -178,9 +178,11 @@ CHECKS: list[tuple[str, str, Values]] = [
     ("value_finite", "test_results", {"value": float("-inf")}),
     ("purpose_known", "model_versions", {"purpose": "guessing"}),
     ("training_window_ordered", "model_versions", {"trained_to": T0}),
+    ("training_window_ordered", "model_versions", {"trained_to": None}),
     ("category_known", "detected_anomalies", {"category": "bad luck"}),
     ("window_ordered", "detected_anomalies", {"window_start": T0 + 9 * HOUR}),
     ("detected_after_window", "detected_anomalies", {"detected_at": T0}),
+    ("resolved_after_detection", "detected_anomalies", {"resolved_at": T0}),
     ("numbers_finite", "detected_anomalies", {"score": float("inf")}),
     ("interval_ordered", "workload_forecasts", {"lower": 101}),
     ("interval_ordered", "workload_forecasts", {"upper": 99}),
@@ -202,7 +204,7 @@ UNIQUES: dict[str, tuple[str, tuple[str, ...]]] = {
     "uq_test_results_source_record_id": ("test_results", ("source_record_id",)),
     "uq_model_versions_purpose_name_version": ("model_versions", ("purpose", "name", "version")),
     # Null instruments and scopes must count as equal in these two.
-    "uq_detected_anomalies_finding": ("detected_anomalies", ("window_start",)),
+    "uq_detected_anomalies_finding": ("detected_anomalies", ("detected_at",)),
     "uq_workload_forecasts_target": ("workload_forecasts", ("generated_at", "target_date")),
 }  # fmt: skip
 
@@ -242,7 +244,8 @@ def test_unique_constraints(db: Connection, world: World, name: str) -> None:
     first, second = world.valid(table, 1), world.valid(table, 2)
     add(db, table, first)
     if table == "detected_anomalies":
-        second |= {"window_end": first["window_end"] + HOUR}
+        # The same moment, but based on a longer window.
+        second |= {"window_start": first["window_start"] - HOUR, "window_end": first["window_end"]}
     assert broken_constraint(db, table, second | {c: first[c] for c in shared}) == name
 
 

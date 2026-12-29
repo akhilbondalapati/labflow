@@ -11,6 +11,7 @@ from sqlalchemy import Connection, Engine, func, select
 from app.analytics import GroupBy, Interval, Scope
 from app.core.errors import InvalidQueryError
 from app.models import Department, Instrument, Laboratory, Sample, TestDefinition
+from app.models.analysis import Category, Severity
 from app.models.ingestion import RunStatus
 from app.schemas.common import Period
 
@@ -102,6 +103,17 @@ class RejectionQuery(ListQuery):
     reason: Code | None = Field(None, examples=["missing_field"])
 
 
+class AnomalyQuery(ListQuery):
+    laboratory: Code | None = Field(None, examples=["LAB-01"])
+    department: Code | None = Field(None, examples=["hematology"])
+    instrument: Code | None = Field(None, examples=["LAB-01-HEM-01"])
+    category: Category | None = None
+    severity: Severity | None = None
+    active: bool | None = Field(None, description="true for anomalies that are not over yet")
+    start_date: Day | None = Field(None, description="First UTC day of detection")
+    end_date: Day | None = Field(None, description="Last UTC day of detection, included")
+
+
 def midnight(day: date) -> datetime:
     return datetime(day.year, day.month, day.day, tzinfo=UTC)
 
@@ -132,6 +144,11 @@ def department_id(connection: Connection, name: str | None) -> int | None:
     return found
 
 
+def instrument_id(connection: Connection, code: str | None) -> int | None:
+    found: int | None = _id_of(connection, "instrument", Instrument, Instrument.code, code)
+    return found
+
+
 def build_scope(connection: Connection, query: PlaceQuery) -> Scope:
     end = query.end_date
     if end is None:
@@ -154,8 +171,6 @@ def build_scope(connection: Connection, query: PlaceQuery) -> Scope:
         until=midnight(end + timedelta(days=1)),
         laboratory_id=laboratory_id(connection, query.laboratory),
         department_id=department_id(connection, query.department),
-        instrument_id=_id_of(
-            connection, "instrument", Instrument, Instrument.code, query.instrument
-        ),
+        instrument_id=instrument_id(connection, query.instrument),
         test_ids=tests,
     )

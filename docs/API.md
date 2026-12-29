@@ -11,6 +11,7 @@ every parameter and response field.
 | `/analytics/turnaround-times` | How long tests took, by group and as a histogram |
 | `/analytics/utilization` | How busy each instrument was, and how often its tests failed |
 | `/analytics/data-quality` | Accepted and rejected rows per day, and the reasons |
+| `/anomalies`, `/anomalies/{id}` | Alerts of the latest detection run, and one alert with its evidence |
 | `/instruments` | Instruments with their laboratory and department |
 | `/samples`, `/samples/{code}` | Samples, and one sample with all its tests |
 | `/ingestion/jobs`, `/ingestion/jobs/{id}`, `/ingestion/jobs/{id}/errors` | Ingested files, one file, and its rejected rows |
@@ -29,6 +30,11 @@ All analytics endpoints accept `start_date`, `end_date`, `laboratory`, `departme
   period it used. A period may have at most 366 days.
 - **Mistakes are errors, not empty answers.** An unknown code or a misspelled parameter gives 422
   and names the parameter. An empty answer would look like a quiet laboratory.
+
+`/anomalies` filters by place, day of detection, `category`, `severity` and `active`. Without dates
+it covers everything. An alert for a whole department is not listed under its instruments. `detector`
+says up to when the data was checked, and is null if `make detect` was never run.
+[ANOMALY_DETECTION.md](ANOMALY_DETECTION.md) explains the categories.
 
 ## What the metrics mean
 
@@ -75,7 +81,7 @@ Errors have the shape described in [ARCHITECTURE.md](ARCHITECTURE.md#api-request
 
 | Status | Code | Meaning |
 |---|---|---|
-| 404 | `not_found` | No such sample or job |
+| 404 | `not_found` | No such sample, job or alert |
 | 422 | `validation_error` | `details` names each parameter that is wrong |
 | 503 | `database_unavailable` | The database is gone or too busy. Trying again may help |
 | 503 | `query_timeout` | Over 10 seconds. A shorter period may help |

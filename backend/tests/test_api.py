@@ -226,6 +226,7 @@ def test_every_list_is_paged_and_bounded(app: FastAPI) -> None:
         "SampleDetail": "the tests of one sample",
         "IngestionJobDetail": "the known reasons",
         "Overview": "no list",
+        "AnomalyDetail": "MAX_RELATED, and the numbers behind one alert",
     }
     document = app.openapi()
     for path, methods in document["paths"].items():

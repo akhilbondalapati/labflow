@@ -443,7 +443,7 @@ def instrument_page(
 # Data quality
 
 
-def _deciding_runs() -> Any:
+def deciding_runs() -> Any:
     """The run that has the last word on each file.
 
     A file that is ingested again with --again quarantines its bad rows a second time, and may
@@ -477,7 +477,7 @@ def _rejected(scope: Scope) -> list[ColumnElement[bool]]:
     return [
         RejectedRecord.occurred_at >= scope.since,
         RejectedRecord.occurred_at < scope.until,
-        RejectedRecord.ingestion_run_id.in_(_deciding_runs()),
+        RejectedRecord.ingestion_run_id.in_(deciding_runs()),
         *(found == wanted for found, wanted in _rejection_filters(scope)),
     ]
 
@@ -519,7 +519,7 @@ def data_quality(connection: Connection, scope: Scope) -> DataQuality:
             or_(*unknown),
             or_(RejectedRecord.occurred_at.is_(None), in_period),
             *(or_(found.is_(None), found == wanted) for found, wanted in filters),
-            RejectedRecord.ingestion_run_id.in_(_deciding_runs()),
+            RejectedRecord.ingestion_run_id.in_(deciding_runs()),
         )
     )
     total, refused = sum(accepted.values()), sum(rejected.values())
