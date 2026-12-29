@@ -158,6 +158,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/anomalies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Anomalies
+         * @description Alerts of the latest detection run, the most recent first.
+         */
+        get: operations["list_anomalies_api_v1_anomalies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/anomalies/{anomaly_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Anomaly
+         * @description One alert with its evidence, and what else was unusual in the department.
+         */
+        get: operations["get_anomaly_api_v1_anomalies__anomaly_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/instruments": {
         parameters: {
             query?: never;
@@ -279,6 +319,136 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AnomalyDetail */
+        AnomalyDetail: {
+            /** Id */
+            id: number;
+            category: components["schemas"]["Category"];
+            severity: components["schemas"]["Severity"];
+            /** Laboratory */
+            laboratory: string;
+            /** Department */
+            department: string;
+            /**
+             * Instrument
+             * @description null if the whole department is affected
+             */
+            instrument: string | null;
+            /**
+             * Detected At
+             * Format: date-time
+             */
+            detected_at: string;
+            /**
+             * Resolved At
+             * @description null while the anomaly lasts
+             */
+            resolved_at: string | null;
+            /** Summary */
+            summary: string;
+            /**
+             * Score
+             * @description standard deviations above normal, at most 30
+             */
+            score: number;
+            /** Observed */
+            observed: number;
+            /** Expected */
+            expected: number;
+            /**
+             * Unit
+             * @description of observed and expected
+             * @example minutes per test
+             */
+            unit: string;
+            /**
+             * Window Start
+             * Format: date-time
+             * @description start of the data behind the alert
+             */
+            window_start: string;
+            /**
+             * Window End
+             * Format: date-time
+             */
+            window_end: string;
+            /**
+             * Details
+             * @description further numbers behind the summary
+             */
+            details: {
+                [key: string]: number;
+            };
+            peak: components["schemas"]["Peak"];
+            detector: components["schemas"]["Detector"];
+            /**
+             * Rule
+             * @description the thresholds that applied
+             */
+            rule: {
+                [key: string]: unknown;
+            };
+            /**
+             * Related
+             * @description other alerts in the same department at the same time, at most 20
+             */
+            related: components["schemas"]["AnomalyItem"][];
+        };
+        /** AnomalyItem */
+        AnomalyItem: {
+            /** Id */
+            id: number;
+            category: components["schemas"]["Category"];
+            severity: components["schemas"]["Severity"];
+            /** Laboratory */
+            laboratory: string;
+            /** Department */
+            department: string;
+            /**
+             * Instrument
+             * @description null if the whole department is affected
+             */
+            instrument: string | null;
+            /**
+             * Detected At
+             * Format: date-time
+             */
+            detected_at: string;
+            /**
+             * Resolved At
+             * @description null while the anomaly lasts
+             */
+            resolved_at: string | null;
+            /** Summary */
+            summary: string;
+            /**
+             * Score
+             * @description standard deviations above normal, at most 30
+             */
+            score: number;
+            /** Observed */
+            observed: number;
+            /** Expected */
+            expected: number;
+            /**
+             * Unit
+             * @description of observed and expected
+             * @example minutes per test
+             */
+            unit: string;
+        };
+        /** AnomalyPage */
+        AnomalyPage: {
+            /** Items */
+            items: components["schemas"]["AnomalyItem"][];
+            /**
+             * Next After
+             * @description null on the last page
+             */
+            next_after: number | null;
+            /** @description null if the data was never checked */
+            detector: components["schemas"]["Detector"] | null;
+        };
         /**
          * Backlog
          * @description Tests that had arrived but not ended at one moment.
@@ -297,6 +467,11 @@ export interface components {
             /** Running */
             running: number;
         };
+        /**
+         * Category
+         * @enum {string}
+         */
+        Category: "turnaround_time" | "failure_rate" | "workload" | "performance_degradation" | "measurement_shift" | "queue_length" | "rejection_rate" | "instrument_outage";
         /** DailyQuality */
         DailyQuality: {
             /**
@@ -337,6 +512,21 @@ export interface components {
             status: "ok" | "unavailable";
             /** Latency Ms */
             latency_ms?: number | null;
+        };
+        /**
+         * Detector
+         * @description The method that raised the alerts. Other settings count as another version.
+         */
+        Detector: {
+            /** Name */
+            name: string;
+            /** Version */
+            version: string;
+            /**
+             * Checked Until
+             * @description the data was checked up to this moment
+             */
+            checked_until: string | null;
         };
         /**
          * Distribution
@@ -626,6 +816,23 @@ export interface components {
             next_after: number | null;
         };
         /**
+         * Peak
+         * @description The hour at which the anomaly was strongest.
+         */
+        Peak: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Score */
+            score: number;
+            /** Observed */
+            observed: number;
+            /** Expected */
+            expected: number;
+        };
+        /**
          * Period
          * @description The days a response covers, in UTC. Both ends are included.
          */
@@ -755,6 +962,11 @@ export interface components {
             /** Reagent Batch */
             reagent_batch: string | null;
         };
+        /**
+         * Severity
+         * @enum {string}
+         */
+        Severity: "low" | "medium" | "high";
         /** Throughput */
         Throughput: {
             period: components["schemas"]["Period"];
@@ -1236,6 +1448,117 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DataQuality"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_anomalies_api_v1_anomalies_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description next_after of the previous page */
+                after?: number | null;
+                laboratory?: string | null;
+                department?: string | null;
+                instrument?: string | null;
+                category?: components["schemas"]["Category"] | null;
+                severity?: components["schemas"]["Severity"] | null;
+                /** @description true for anomalies that are not over yet */
+                active?: boolean | null;
+                /** @description First UTC day of detection */
+                start_date?: string | null;
+                /** @description Last UTC day of detection, included */
+                end_date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnomalyPage"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_anomaly_api_v1_anomalies__anomaly_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                anomaly_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnomalyDetail"];
                 };
             };
             /** @description Unprocessable Entity */

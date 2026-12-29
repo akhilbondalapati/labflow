@@ -1094,6 +1094,311 @@
         }
       }
     },
+    "/api/v1/anomalies": {
+      "get": {
+        "tags": [
+          "anomalies"
+        ],
+        "summary": "List Anomalies",
+        "description": "Alerts of the latest detection run, the most recent first.",
+        "operationId": "list_anomalies_api_v1_anomalies_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "next_after of the previous page",
+              "title": "After"
+            },
+            "description": "next_after of the previous page"
+          },
+          {
+            "name": "laboratory",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "examples": [
+                "LAB-01"
+              ],
+              "title": "Laboratory"
+            }
+          },
+          {
+            "name": "department",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "examples": [
+                "hematology"
+              ],
+              "title": "Department"
+            }
+          },
+          {
+            "name": "instrument",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "examples": [
+                "LAB-01-HEM-01"
+              ],
+              "title": "Instrument"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Category"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Severity"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Severity"
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "true for anomalies that are not over yet",
+              "title": "Active"
+            },
+            "description": "true for anomalies that are not over yet"
+          },
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First UTC day of detection",
+              "title": "Start Date"
+            },
+            "description": "First UTC day of detection"
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last UTC day of detection, included",
+              "title": "End Date"
+            },
+            "description": "Last UTC day of detection, included"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnomalyPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/anomalies/{anomaly_id}": {
+      "get": {
+        "tags": [
+          "anomalies"
+        ],
+        "summary": "Get Anomaly",
+        "description": "One alert with its evidence, and what else was unusual in the department.",
+        "operationId": "get_anomaly_api_v1_anomalies__anomaly_id__get",
+        "parameters": [
+          {
+            "name": "anomaly_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "minimum": 0,
+              "title": "Anomaly Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnomalyDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
     "/api/v1/instruments": {
       "get": {
         "tags": [
@@ -1724,6 +2029,281 @@
   },
   "components": {
     "schemas": {
+      "AnomalyDetail": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "laboratory": {
+            "type": "string",
+            "title": "Laboratory"
+          },
+          "department": {
+            "type": "string",
+            "title": "Department"
+          },
+          "instrument": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument",
+            "description": "null if the whole department is affected"
+          },
+          "detected_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Detected At"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At",
+            "description": "null while the anomaly lasts"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "description": "standard deviations above normal, at most 30"
+          },
+          "observed": {
+            "type": "number",
+            "title": "Observed"
+          },
+          "expected": {
+            "type": "number",
+            "title": "Expected"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
+            "description": "of observed and expected",
+            "examples": [
+              "minutes per test"
+            ]
+          },
+          "window_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Window Start",
+            "description": "start of the data behind the alert"
+          },
+          "window_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Window End"
+          },
+          "details": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Details",
+            "description": "further numbers behind the summary"
+          },
+          "peak": {
+            "$ref": "#/components/schemas/Peak"
+          },
+          "detector": {
+            "$ref": "#/components/schemas/Detector"
+          },
+          "rule": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Rule",
+            "description": "the thresholds that applied"
+          },
+          "related": {
+            "items": {
+              "$ref": "#/components/schemas/AnomalyItem"
+            },
+            "type": "array",
+            "title": "Related",
+            "description": "other alerts in the same department at the same time, at most 20"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "category",
+          "severity",
+          "laboratory",
+          "department",
+          "instrument",
+          "detected_at",
+          "resolved_at",
+          "summary",
+          "score",
+          "observed",
+          "expected",
+          "unit",
+          "window_start",
+          "window_end",
+          "details",
+          "peak",
+          "detector",
+          "rule",
+          "related"
+        ],
+        "title": "AnomalyDetail"
+      },
+      "AnomalyItem": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "laboratory": {
+            "type": "string",
+            "title": "Laboratory"
+          },
+          "department": {
+            "type": "string",
+            "title": "Department"
+          },
+          "instrument": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instrument",
+            "description": "null if the whole department is affected"
+          },
+          "detected_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Detected At"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At",
+            "description": "null while the anomaly lasts"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "description": "standard deviations above normal, at most 30"
+          },
+          "observed": {
+            "type": "number",
+            "title": "Observed"
+          },
+          "expected": {
+            "type": "number",
+            "title": "Expected"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
+            "description": "of observed and expected",
+            "examples": [
+              "minutes per test"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "category",
+          "severity",
+          "laboratory",
+          "department",
+          "instrument",
+          "detected_at",
+          "resolved_at",
+          "summary",
+          "score",
+          "observed",
+          "expected",
+          "unit"
+        ],
+        "title": "AnomalyItem"
+      },
+      "AnomalyPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AnomalyItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_after": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next After",
+            "description": "null on the last page"
+          },
+          "detector": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Detector"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null if the data was never checked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "next_after",
+          "detector"
+        ],
+        "title": "AnomalyPage"
+      },
       "Backlog": {
         "properties": {
           "as_of": {
@@ -1756,6 +2336,20 @@
         ],
         "title": "Backlog",
         "description": "Tests that had arrived but not ended at one moment."
+      },
+      "Category": {
+        "type": "string",
+        "enum": [
+          "turnaround_time",
+          "failure_rate",
+          "workload",
+          "performance_degradation",
+          "measurement_shift",
+          "queue_length",
+          "rejection_rate",
+          "instrument_outage"
+        ],
+        "title": "Category"
       },
       "DailyQuality": {
         "properties": {
@@ -1864,6 +2458,39 @@
           "status"
         ],
         "title": "DatabaseCheck"
+      },
+      "Detector": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "checked_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked Until",
+            "description": "the data was checked up to this moment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "checked_until"
+        ],
+        "title": "Detector",
+        "description": "The method that raised the alerts. Other settings count as another version."
       },
       "Distribution": {
         "properties": {
@@ -2631,6 +3258,36 @@
         ],
         "title": "Page[SampleItem]"
       },
+      "Peak": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "observed": {
+            "type": "number",
+            "title": "Observed"
+          },
+          "expected": {
+            "type": "number",
+            "title": "Expected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "score",
+          "observed",
+          "expected"
+        ],
+        "title": "Peak",
+        "description": "The hour at which the anomaly was strongest."
+      },
       "Period": {
         "properties": {
           "start_date": {
@@ -2978,6 +3635,15 @@
           "reagent_batch"
         ],
         "title": "SampleTest"
+      },
+      "Severity": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "title": "Severity"
       },
       "Throughput": {
         "properties": {
