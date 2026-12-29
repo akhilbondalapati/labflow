@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down watch logs dev-api dev-web migrate data data-million ingest types benchmark-indexes benchmark-ingestion check lint test test-unit build
+.PHONY: help setup up down watch logs dev-api dev-web migrate data data-million ingest detect types benchmark-indexes benchmark-ingestion check lint test test-unit build
 
 help: ## Show this help
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
@@ -43,6 +43,9 @@ data-million: ## Generate about one million records in data/million
 ingest: ## Load the catalog, then the default dataset (run `make data` and `make up` first)
 	cd backend && uv run --env-file ../.env python -m app.ingestion catalog
 	cd backend && uv run --env-file ../.env python -m app.ingestion files ../data/default/source
+
+detect: ## Look for anomalies in everything that was ingested
+	cd backend && uv run --env-file ../.env python -m app.anomaly_detection
 
 types: ## Generate the frontend's types from the API (run it after changing the API)
 	cd backend && uv run python -m app.openapi

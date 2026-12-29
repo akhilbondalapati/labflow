@@ -80,7 +80,7 @@ class RunSummary:
         return fields
 
 
-def ingestion_engine(settings: Settings) -> Engine:
+def ingestion_engine(settings: Settings, name: str = "labflow-ingestion") -> Engine:
     """Like the API's engine, but statements may take longer and there is one connection."""
     return create_engine(
         str(settings.database_url),
@@ -88,7 +88,7 @@ def ingestion_engine(settings: Settings) -> Engine:
         max_overflow=0,
         connect_args={
             "connect_timeout": settings.db_connect_timeout_s,
-            "application_name": "labflow-ingestion",
+            "application_name": name,
             "options": "-c statement_timeout=120000 -c timezone=UTC",
         },
     )
