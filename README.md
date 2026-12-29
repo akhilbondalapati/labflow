@@ -29,7 +29,11 @@ Built so far:
   quality, filtered by date, laboratory, department and instrument. A test recalculates every
   metric independently. See [the API guide](docs/API.md).
 
-Models and the dashboard are not built yet. [DEVELOPMENT.md](DEVELOPMENT.md) has the
+- **Anomaly detection:** eight statistical detectors find outages, slowdowns, error bursts, queues
+  and shifted results, and explain each alert in a sentence. Tests prove that no detector looks
+  ahead. Its quality is not evaluated yet. See [the guide](docs/ANOMALY_DETECTION.md).
+
+Forecasts and the dashboard are not built yet. [DEVELOPMENT.md](DEVELOPMENT.md) has the
 roadmap.
 
 ## Run it
@@ -88,6 +92,7 @@ lists the other commands.
 - [Database: tables, rules and indexes](docs/DATABASE.md)
 - [Ingestion: validation, duplicates, interruptions and speed](docs/INGESTION.md)
 - [API: endpoints and what each metric means](docs/API.md)
+- [Anomaly detection: methods, alerts and evaluation rules](docs/ANOMALY_DETECTION.md)
 - [Synthetic data: design and assumptions](docs/SIMULATION.md)
 - [Decision records](docs/adr)
 - [Development log and roadmap](DEVELOPMENT.md)

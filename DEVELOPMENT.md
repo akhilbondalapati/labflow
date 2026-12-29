@@ -4,10 +4,10 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 
 ## Current state
 
-- **Finished:** Sessions 1 to 6: foundation, data generator, database schema, ingestion with
-  validation, bulk loading and benchmarks, analytics API
-- **Next:** Session 7, anomaly detection, [issue 6](https://github.com/akhilbondalapati/labflow/issues/6). Not started, needs Akhil's go-ahead.
-- **Branch:** `feat/analytics-api`, with a pull request into `main`. Start Session 7
+- **Finished:** Sessions 1 to 7: foundation, data generator, database schema, ingestion with
+  validation, bulk loading and benchmarks, analytics API, statistical anomaly detection
+- **Next:** Session 8, evaluation of anomaly detection and Isolation Forest, [issue 6](https://github.com/akhilbondalapati/labflow/issues/6). Not started, needs Akhil's go-ahead.
+- **Branch:** `feat/anomaly-detection`, with a pull request into `main`. Start Session 8
   from `main` once it is merged.
 
 ## Roadmap
@@ -20,7 +20,8 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 | 4 | Extraction, validation, quarantine | [3](https://github.com/akhilbondalapati/labflow/issues/3) | Done |
 | 5 | Bulk loading, idempotency, ingestion benchmarks | [4](https://github.com/akhilbondalapati/labflow/issues/4) | Done |
 | 6 | Analytics API | [5](https://github.com/akhilbondalapati/labflow/issues/5) | Done |
-| 7-8 | Anomaly detection and evaluation | [6](https://github.com/akhilbondalapati/labflow/issues/6) | Next |
+| 7 | Statistical anomaly detection | [6](https://github.com/akhilbondalapati/labflow/issues/6) | Done |
+| 8 | Isolation Forest and evaluation | [6](https://github.com/akhilbondalapati/labflow/issues/6) | Next |
 | 9 | Workload forecasting | [7](https://github.com/akhilbondalapati/labflow/issues/7) | |
 | 10 | API performance | [8](https://github.com/akhilbondalapati/labflow/issues/8) | |
 | 11-12 | Product interface | [9](https://github.com/akhilbondalapati/labflow/issues/9) | |
@@ -46,7 +47,7 @@ Measured locally on an Apple M3 Pro. [INGESTION.md](docs/INGESTION.md#speed) has
 Recorded decisions are in [docs/adr](docs/adr): one service and one database, synchronous
 database access, TypeScript 6 with ESLint, a separate simulator project, guarded duplicate
 columns, a BRIN index for time ranges, a catalog that records cannot extend, COPY with
-resumable runs, and metrics calculated on request.
+resumable runs, metrics calculated on request, and one statistical test for each kind of anomaly.
 
 Additions to the specification:
 
@@ -66,11 +67,13 @@ Proposals for later sessions, not decided yet:
   overview took about 1.1 s and turnaround times 1.8 s, against 13 to 140 ms for 30 days.
   Precomputed daily counts would help throughput and data quality. Exact percentiles need the
   rows, so try reading fewer of them first (three percentile pairs are sorted per request).
-- **Sessions 11-12:** the overview does not show active alerts or the forecast yet. Add them to the
-  API when the models exist.
-- **Sessions 7-8:** score detection over several seeds, since one can be lucky. Choose a
-  minimum anomaly size before seeing results, because 23 of the 98 default anomalies affect
-  fewer than 10 records. Report scores with and without it.
+- **Sessions 11-12:** the overview does not show the forecast yet. Active alerts are at
+  `/anomalies?active=true`.
+- **Session 8:** follow the [rules for the evaluation](docs/ANOMALY_DETECTION.md#rules-for-the-evaluation).
+  Do not generate seeds 101 to 110 before the methods are final. Development data gives an F1 of
+  0.83, so 0.90 may not be reached. Low-volume departments are the main reason. An upper limit,
+  such as the score of a detector that knows the simulator's true rates, would show how much of
+  that is unavoidable.
 - **Session 9:** report forecasts mainly as improvement over seasonal naive, which already
   reaches about 8% error on total daily volume. The 15% target alone proves little.
 
@@ -96,6 +99,23 @@ Proposals for later sessions, not decided yet:
   only a few records. A live backlog display will need a cutoff during the day.
 
 ## Session log
+
+### Session 7, 2026-12-28
+
+Added eight statistical detectors, `make detect`, and `/api/v1/anomalies` with an explanation for
+each alert. Migration 0005 adds the end of an alert, outages as a category, and when a model last
+ran.
+
+Decided here (ADR 0010): one fitting test for each kind of anomaly, exact probabilities for counts,
+and a second condition on the size of the effect. The rules of the evaluation were written down
+before it exists.
+
+Found on the way: baselines absorbed earlier anomalies, which made later ones invisible, and new
+instruments raised alerts for having no past. Both are fixed and tested. Thresholds were chosen on
+seeds 1 to 4 and then left alone.
+
+26 bugs were planted one at a time. The first 17 were caught, 8 more after adding tests for them.
+The last one has no effect alone, because a second condition covers it.
 
 ### Session 6, 2026-12-27
 

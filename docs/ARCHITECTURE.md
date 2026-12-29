@@ -50,6 +50,18 @@ asked for ([ADR 0009](adr/0009-metrics-on-request.md)). The routes in
 [api/](../backend/app/api) check the parameters and never contain SQL for metrics.
 [API.md](API.md) defines the metrics and explains how the frontend's types are generated.
 
+## Anomaly detection
+
+`make detect` runs [anomaly_detection/](../backend/app/anomaly_detection) as a separate process:
+
+1. `observations.py` reads the results as arrays, in one snapshot.
+2. `detectors.py` calculates a score for every place and hour.
+3. `alerts.py` joins the hours of one anomaly and explains it in words.
+4. `store.py` adds new alerts and follows up the known ones.
+
+Requests only read what is stored. [ANOMALY_DETECTION.md](ANOMALY_DETECTION.md) describes the
+methods, and [ADR 0010](adr/0010-statistical-detectors.md) the reasons.
+
 ## API request lifecycle
 
 ```mermaid
