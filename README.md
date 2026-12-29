@@ -28,10 +28,10 @@ Built so far:
 - **Analytics API:** throughput, turnaround times, backlog, instrument utilization and data
   quality, filtered by date, laboratory, department and instrument. A test recalculates every
   metric independently. See [the API guide](docs/API.md).
-
 - **Anomaly detection:** eight statistical detectors find outages, slowdowns, error bursts, queues
   and shifted results, and explain each alert in a sentence. Tests prove that no detector looks
-  ahead. Its quality is not evaluated yet. See [the guide](docs/ANOMALY_DETECTION.md).
+  ahead. On ten synthetic datasets that were kept aside, the F1 score is 0.79, against 0.61 for the
+  best Isolation Forest and 0.52 for a z-score. The target was 0.90. See [the guide](docs/ANOMALY_DETECTION.md).
 
 Forecasts and the dashboard are not built yet. [DEVELOPMENT.md](DEVELOPMENT.md) has the
 roadmap.
@@ -92,7 +92,7 @@ lists the other commands.
 - [Database: tables, rules and indexes](docs/DATABASE.md)
 - [Ingestion: validation, duplicates, interruptions and speed](docs/INGESTION.md)
 - [API: endpoints and what each metric means](docs/API.md)
-- [Anomaly detection: methods, alerts and evaluation rules](docs/ANOMALY_DETECTION.md)
+- [Anomaly detection: methods, alerts and evaluation](docs/ANOMALY_DETECTION.md)
 - [Synthetic data: design and assumptions](docs/SIMULATION.md)
 - [Decision records](docs/adr)
 - [Development log and roadmap](DEVELOPMENT.md)

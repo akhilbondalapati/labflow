@@ -4,10 +4,11 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 
 ## Current state
 
-- **Finished:** Sessions 1 to 7: foundation, data generator, database schema, ingestion with
+- **Finished:** Sessions 1 to 8: foundation, data generator, database schema, ingestion with
   validation, bulk loading and benchmarks, analytics API, statistical anomaly detection
-- **Next:** Session 8, evaluation of anomaly detection and Isolation Forest, [issue 6](https://github.com/akhilbondalapati/labflow/issues/6). Not started, needs Akhil's go-ahead.
-- **Branch:** `feat/anomaly-detection`, with a pull request into `main`. Start Session 8
+  and its evaluation
+- **Next:** Session 9, seven-day workload forecasting, [issue 7](https://github.com/akhilbondalapati/labflow/issues/7). Not started, needs Akhil's go-ahead.
+- **Branch:** `feat/anomaly-evaluation`, with a pull request into `main`. Start Session 9
   from `main` once it is merged.
 
 ## Roadmap
@@ -21,8 +22,8 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 | 5 | Bulk loading, idempotency, ingestion benchmarks | [4](https://github.com/akhilbondalapati/labflow/issues/4) | Done |
 | 6 | Analytics API | [5](https://github.com/akhilbondalapati/labflow/issues/5) | Done |
 | 7 | Statistical anomaly detection | [6](https://github.com/akhilbondalapati/labflow/issues/6) | Done |
-| 8 | Isolation Forest and evaluation | [6](https://github.com/akhilbondalapati/labflow/issues/6) | Next |
-| 9 | Workload forecasting | [7](https://github.com/akhilbondalapati/labflow/issues/7) | |
+| 8 | Isolation Forest and evaluation | [6](https://github.com/akhilbondalapati/labflow/issues/6) | Done |
+| 9 | Workload forecasting | [7](https://github.com/akhilbondalapati/labflow/issues/7) | Next |
 | 10 | API performance | [8](https://github.com/akhilbondalapati/labflow/issues/8) | |
 | 11-12 | Product interface | [9](https://github.com/akhilbondalapati/labflow/issues/9) | |
 | 13 | Large-scale benchmarks | [10](https://github.com/akhilbondalapati/labflow/issues/10) | |
@@ -38,7 +39,7 @@ Measured locally on an Apple M3 Pro. [INGESTION.md](docs/INGESTION.md#speed) has
 | Records processed | 100,000+ | 1,047,403 |
 | Ingestion throughput | 1,000+ records/s | 18,396 records/s over a million records |
 | Analytical API P95 latency | < 200 ms | |
-| Anomaly detection F1 | ≥ 0.90 | |
+| Anomaly detection F1 | ≥ 0.90 | **Missed:** 0.79 (0.74 to 0.82), see [why](docs/ANOMALY_DETECTION.md#why-not-090) |
 | Seven-day forecast MAPE | < 15% | |
 | Backend test coverage | ≥ 85% | 99% of the backend so far |
 
@@ -47,7 +48,8 @@ Measured locally on an Apple M3 Pro. [INGESTION.md](docs/INGESTION.md#speed) has
 Recorded decisions are in [docs/adr](docs/adr): one service and one database, synchronous
 database access, TypeScript 6 with ESLint, a separate simulator project, guarded duplicate
 columns, a BRIN index for time ranges, a catalog that records cannot extend, COPY with
-resumable runs, metrics calculated on request, and one statistical test for each kind of anomaly.
+resumable runs, metrics calculated on request, one statistical test for each kind of
+anomaly, and no Isolation Forest.
 
 Additions to the specification:
 
@@ -69,11 +71,9 @@ Proposals for later sessions, not decided yet:
   rows, so try reading fewer of them first (three percentile pairs are sorted per request).
 - **Sessions 11-12:** the overview does not show the forecast yet. Active alerts are at
   `/anomalies?active=true`.
-- **Session 8:** follow the [rules for the evaluation](docs/ANOMALY_DETECTION.md#rules-for-the-evaluation).
-  Do not generate seeds 101 to 110 before the methods are final. Development data gives an F1 of
-  0.83, so 0.90 may not be reached. Low-volume departments are the main reason. An upper limit,
-  such as the score of a detector that knows the simulator's true rates, would show how much of
-  that is unavoidable.
+- **Detectors:** the workload detector could compare itself with a z-score, which raised fewer false
+  alarms, and queue alerts could need a second reason. Either needs new evaluation seeds, because
+  101 to 110 have been seen.
 - **Session 9:** report forecasts mainly as improvement over seasonal naive, which already
   reaches about 8% error on total daily volume. The 15% target alone proves little.
 
@@ -99,6 +99,24 @@ Proposals for later sessions, not decided yet:
   only a few records. A live backlog display will need a cutoff during the day.
 
 ## Session log
+
+### Session 8, 2026-12-29
+
+Compared the detectors with Isolation Forest (three versions) and four classical methods, on ten
+datasets that were generated only after everything was final. LabFlow has an F1 of 0.79, the best
+forest 0.61 and the best classical method 0.52. The target of 0.90 is missed. About 0.83 would be possible
+for someone who knows where to look and never raises a false alarm.
+
+Decided here (ADR 0011): Isolation Forest is not used, and scikit-learn stays out of the application.
+The detectors did not change.
+
+Found on the way: the first forest results were too poor to be true. Most hours look the same, so the
+usual deviation of its scores was zero, and every unusual hour got the highest score. This was fixed
+before the reserved data existed.
+
+Bugs were planted in the scoring one at a time, before the reserved data was used. The tests caught
+15 of the first 22, and all 24 after more tests were added. One round had to be repeated because a
+test was already failing.
 
 ### Session 7, 2026-12-28
 
