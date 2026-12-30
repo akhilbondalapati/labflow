@@ -389,4 +389,9 @@ def test_the_default_period_is_the_last_30_days_of_data(world: World) -> None:
     }
     assert date.fromisoformat(data["data"]["start_date"]) == date(2026, 1, 1)
     assert data["laboratories"] == ["LAB-01", "LAB-02", "LAB-03"]
-    assert "Electrolytes" in data["test_categories"]
+    categories = {c["name"]: c["departments"] for c in data["test_categories"]}
+    assert list(categories) == sorted(categories)
+    assert categories["Electrolytes"] == ["clinical chemistry"]
+    assert {d for departments in categories.values() for d in departments} == set(
+        data["departments"]
+    )

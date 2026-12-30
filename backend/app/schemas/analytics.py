@@ -121,10 +121,17 @@ class DataQuality(BaseModel):
     )
 
 
+class TestCategory(BaseModel):
+    __test__ = False  # not a test class, whatever pytest thinks
+
+    name: str
+    departments: list[str] = Field(description="the departments that offer these tests")
+
+
 class FilterOptions(BaseModel):
     """What the analytics can be filtered by. Instruments have their own list."""
 
     laboratories: list[str]
     departments: list[str]
-    test_categories: list[str]
+    test_categories: list[TestCategory]
     data: Period | None = Field(description="first and last day with samples")

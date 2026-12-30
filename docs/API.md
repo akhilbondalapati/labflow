@@ -5,7 +5,7 @@ every parameter and response field.
 
 | Endpoint | Answers |
 |---|---|
-| `/analytics/filters` | Which laboratories, departments and test categories exist, and which days have data |
+| `/analytics/filters` | Which laboratories, departments and test categories exist, who offers them, and which days have data |
 | `/analytics/overview` | The main figures of a period |
 | `/analytics/throughput` | Arrived, completed, failed and open tests per hour or day |
 | `/analytics/turnaround-times` | How long tests took, by group and as a histogram |
