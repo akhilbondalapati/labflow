@@ -39,6 +39,7 @@ from app.ingestion.catalog import read_catalog, store_catalog
 from app.ingestion.pipeline import ingest, ingestion_engine
 from app.migrate import MigrationSettings, migrate
 from evaluation_datasets import urls_of
+from index_benchmark import measure
 from ingestion_benchmark import eight_laboratories, output
 
 DATABASE = "labflow_api_benchmark"
@@ -243,6 +244,65 @@ def describe(rounds: Sequence[tuple[list[Answer], float]]) -> dict[str, Any]:
     }
 
 
+# The same question answered from all results and in the way the API does it.
+ALTERNATIVES: dict[str, dict[str, str]] = {
+    "tests per day": {
+        "results": """
+            SELECT date_trunc('day', completed_at), count(*) FILTER (WHERE status = 'completed')
+            FROM test_results WHERE completed_at >= :since AND completed_at < :until GROUP BY 1""",
+        "daily_tests": """
+            SELECT day, sum(completed) FROM daily_tests
+            WHERE day >= cast(:since AS date) AND day < cast(:until AS date) GROUP BY 1""",
+    },
+    "time in use per instrument": {
+        "results": """
+            SELECT instrument_id, (SELECT sum(upper(part) - lower(part)) FROM unnest(runs) AS part)
+            FROM (SELECT instrument_id,
+                         range_agg(tstzrange(greatest(started_at, :since),
+                                             least(completed_at, :until))) AS runs
+                  FROM test_results
+                  WHERE completed_at > :since AND started_at < :until AND arrived_at < :until
+                  GROUP BY 1) AS merged""",
+        "instrument_days": """
+            SELECT instrument_id, sum(busy_seconds) FROM instrument_days
+            WHERE day >= cast(:since AS date) AND day < cast(:until AS date) GROUP BY 1""",
+    },
+    "turnaround times per department": {
+        "sorted by PostgreSQL": """
+            SELECT department_id, percentile_cont(ARRAY[0.5, 0.95]) WITHIN GROUP
+                       (ORDER BY extract(epoch FROM completed_at - arrived_at)::float8)
+            FROM test_results
+            WHERE completed_at >= :since AND completed_at < :until AND status = 'completed'
+            GROUP BY 1""",
+        "packed for NumPy": """
+            SELECT department_id,
+                   string_agg(float8send(date_part('epoch', completed_at - arrived_at)), '')
+            FROM test_results
+            WHERE completed_at >= :since AND completed_at < :until AND status = 'completed'
+            GROUP BY 1""",
+    },
+}
+
+
+def explain() -> dict[str, Any]:
+    """Database time of the alternatives, one at a time, from EXPLAIN ANALYZE."""
+    until = datetime(2027, 1, 1, tzinfo=UTC)
+    engine = create_engine(urls_of(DATABASE)[1])
+    with engine.connect() as connection:
+        found = {
+            f"{question}, {name}": {
+                way: measure(
+                    connection, sql, {"since": until - timedelta(days=days), "until": until}, 9
+                )
+                for way, sql in ways.items()
+            }
+            for question, ways in ALTERNATIVES.items()
+            for name, days in (("month", MONTH), ("year", YEAR))
+        }
+    engine.dispose()
+    return found
+
+
 SCENARIOS = {
     # The target of 200 ms is judged by the first one. The others show where the limits are.
     "month, 10 clients": (MONTH, 10, 60),
@@ -268,6 +328,10 @@ def main() -> None:
         rows = connection.scalar(text("SELECT count(*) FROM test_results"))
         version = connection.scalar(text("SHOW server_version"))
     owner.dispose()
+    alternatives = explain()
+    for question, ways in alternatives.items():
+        times = ", ".join(f"{way} {found['median_ms']} ms" for way, found in ways.items())
+        print(f"{question}: {times}", flush=True)
 
     scenarios: dict[str, Any] = {}
     digests: dict[str, set[str]] = defaultdict(set)
@@ -306,6 +370,7 @@ def main() -> None:
         "questions_with_changing_answers": sum(len(found) > 1 for found in digests.values()),
         "target_p95_ms": TARGET_MS,
         "scenarios": scenarios,
+        "explain_analyze": alternatives,
     }  # fmt: skip
     args.out.write_text(json.dumps(report, indent=2) + "\n")
     print(f"\nquestions with changing answers: {report['questions_with_changing_answers']}")
