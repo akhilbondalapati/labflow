@@ -60,7 +60,7 @@ benchmark-indexes: ## Time the named queries with and without indexes (about 1 m
 	cd backend && PYTHONPATH=.:../benchmarks uv run --env-file ../.env python ../benchmarks/index_benchmark.py \
 		../data/clean-million/source/records.csv --out ../benchmarks/results/index_benchmark.json
 
-benchmark-ingestion: data-million ## Time ingestion by method, batch size and file size (about 6 minutes)
+benchmark-ingestion: data-million ## Time ingestion by method, batch size and file size (about 10 minutes)
 	docker compose up --detach --wait db
 	cd backend && PYTHONPATH=.:../benchmarks uv run --env-file ../.env python ../benchmarks/ingestion_benchmark.py \
 		../data/million/source/records.csv --out ../benchmarks/results/ingestion_benchmark.json

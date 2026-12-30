@@ -1,6 +1,7 @@
 # ADR 0009: Calculate metrics on request from stored results
 
-Status: accepted, 2026-12-27
+Status: accepted, 2026-12-27. Counts per day and time in use now come from stored totals, see
+[ADR 0013](0013-daily-totals.md).
 
 ## Context
 

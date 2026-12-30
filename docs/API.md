@@ -102,6 +102,8 @@ Errors have the shape described in [ARCHITECTURE.md](ARCHITECTURE.md#api-request
 | 503 | `database_unavailable` | The database is gone or too busy. Trying again may help |
 | 503 | `query_timeout` | Over 10 seconds. A shorter period may help |
 
+[PERFORMANCE.md](PERFORMANCE.md) shows how long answers take.
+
 Each response is calculated in one read-only snapshot, so its numbers agree with each other even
 while a file is being ingested.
 

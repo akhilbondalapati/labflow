@@ -18,21 +18,24 @@ Built so far:
   containerised environment and CI.
 - **Data generator:** a laboratory simulation with queues, instrument failures and damaged
   records, plus a separate answer key. See [the simulation guide](docs/SIMULATION.md).
-- **Database schema:** 13 tables with tested constraints, reversible migrations and indexes
+- **Database schema:** 17 tables with tested constraints, reversible migrations and indexes
   chosen by measurement. See [the database guide](docs/DATABASE.md).
 - **Ingestion:** CSV and JSON files are validated row by row. Unusable rows are kept with a
   reason, and the result is checked against the answer key. An interrupted load continues
-  where it stopped. A million records take 57 seconds, about 18,000 per second, on a laptop
+  where it stopped. A million records take 76 seconds, about 14,000 per second, on a laptop
   (Apple M3 Pro, PostgreSQL in Docker). See
   [the ingestion guide](docs/INGESTION.md) for details and method.
 - **Analytics API:** throughput, turnaround times, backlog, instrument utilization and data
   quality, filtered by date, laboratory, department and instrument. A test recalculates every
   metric independently. See [the API guide](docs/API.md).
+- **API performance:** with ten clients asking without a pause about a month, out of a year with a million
+  results, 95% of the answers take at most 84 ms at every endpoint, on the same laptop. It was up to
+  377 ms before the slow queries were found and replaced. The two heaviest questions about a full
+  year still miss the target of 200 ms. See [how it was measured](docs/PERFORMANCE.md).
 - **Anomaly detection:** eight statistical detectors find outages, slowdowns, error bursts, queues
   and shifted results, and explain each alert in a sentence. Tests prove that no detector looks
   ahead. On ten synthetic datasets that were kept aside, the F1 score is 0.79, against 0.61 for the
   best Isolation Forest and 0.52 for a z-score. The target was 0.90. See [the guide](docs/ANOMALY_DETECTION.md).
-
 - **Workload forecasts:** the next seven days for every laboratory, department, instrument and test
   category, each with a 90% interval. On ten synthetic datasets that were kept aside, the error of the
   daily total is 5.4% (MAPE), and 24% smaller than that of repeating last week. SARIMA, Holt-Winters and
@@ -100,6 +103,7 @@ lists the other commands.
 - [Database: tables, rules and indexes](docs/DATABASE.md)
 - [Ingestion: validation, duplicates, interruptions and speed](docs/INGESTION.md)
 - [API: endpoints and what each metric means](docs/API.md)
+- [Performance: response times under load, before and after](docs/PERFORMANCE.md)
 - [Anomaly detection: methods, alerts and evaluation](docs/ANOMALY_DETECTION.md)
 - [Forecasting: method, intervals and evaluation](docs/FORECASTING.md)
 - [Synthetic data: design and assumptions](docs/SIMULATION.md)
