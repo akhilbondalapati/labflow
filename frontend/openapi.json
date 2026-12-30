@@ -1399,6 +1399,227 @@
         }
       }
     },
+    "/api/v1/forecasts": {
+      "get": {
+        "tags": [
+          "forecasts"
+        ],
+        "summary": "Get Forecasts",
+        "description": "The next seven days, and how the forecasts of the last four weeks turned out.",
+        "operationId": "get_forecasts_api_v1_forecasts_get",
+        "parameters": [
+          {
+            "name": "laboratory",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "examples": [
+                "LAB-01"
+              ],
+              "title": "Laboratory"
+            }
+          },
+          {
+            "name": "department",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "examples": [
+                "hematology"
+              ],
+              "title": "Department"
+            }
+          },
+          {
+            "name": "instrument",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "examples": [
+                "LAB-01-HEM-01"
+              ],
+              "title": "Instrument"
+            }
+          },
+          {
+            "name": "test_category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "examples": [
+                "Electrolytes"
+              ],
+              "title": "Test Category"
+            }
+          },
+          {
+            "name": "measure",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Measure",
+              "description": "samples are not forecast by instrument or test category",
+              "default": "tests"
+            },
+            "description": "samples are not forecast by instrument or test category"
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ForecastGroupBy"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group By"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Forecasts"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/forecasts/evaluation": {
+      "get": {
+        "tags": [
+          "forecasts"
+        ],
+        "summary": "Get Forecast Evaluation",
+        "description": "How accurate the method was on all past days, for each kind of place.",
+        "operationId": "get_forecast_evaluation_api_v1_forecasts_evaluation_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastEvaluation"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/instruments": {
       "get": {
         "tags": [
@@ -2029,6 +2250,77 @@
   },
   "components": {
     "schemas": {
+      "Accuracy": {
+        "properties": {
+          "forecasts": {
+            "type": "integer",
+            "title": "Forecasts",
+            "description": "days forecast, one to seven days ahead"
+          },
+          "zero_days": {
+            "type": "integer",
+            "title": "Zero Days",
+            "description": "days without any workload, which MAPE leaves out"
+          },
+          "mae": {
+            "type": "number",
+            "title": "Mae",
+            "description": "mean absolute error, per day"
+          },
+          "rmse": {
+            "type": "number",
+            "title": "Rmse",
+            "description": "root mean squared error, per day"
+          },
+          "mape": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mape",
+            "description": "mean of |error| / actual, over days above zero"
+          },
+          "wape": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wape",
+            "description": "sum of |error| / sum of actual, over all days"
+          },
+          "interval_coverage": {
+            "type": "number",
+            "title": "Interval Coverage",
+            "description": "share of days that were inside the interval"
+          },
+          "seasonal_naive_mae": {
+            "type": "number",
+            "title": "Seasonal Naive Mae",
+            "description": "mean absolute error of repeating the same weekday of the week before"
+          }
+        },
+        "type": "object",
+        "required": [
+          "forecasts",
+          "zero_days",
+          "mae",
+          "rmse",
+          "mape",
+          "wape",
+          "interval_coverage",
+          "seasonal_naive_mae"
+        ],
+        "title": "Accuracy",
+        "description": "Errors of forecasts for past days, each made only from the days before it."
+      },
       "AnomalyDetail": {
         "properties": {
           "id": {
@@ -2679,6 +2971,240 @@
         "title": "FilterOptions",
         "description": "What the analytics can be filtered by. Instruments have their own list."
       },
+      "ForecastDay": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "predicted": {
+            "type": "number",
+            "title": "Predicted"
+          },
+          "lower": {
+            "type": "number",
+            "title": "Lower"
+          },
+          "upper": {
+            "type": "number",
+            "title": "Upper"
+          },
+          "actual": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual",
+            "description": "null as long as the day is not over"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "predicted",
+          "lower",
+          "upper",
+          "actual"
+        ],
+        "title": "ForecastDay"
+      },
+      "ForecastEvaluation": {
+        "properties": {
+          "run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ForecastRunInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null if no forecast was made yet"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/LevelAccuracy"
+            },
+            "type": "array",
+            "title": "Levels"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run",
+          "levels"
+        ],
+        "title": "ForecastEvaluation"
+      },
+      "ForecastGroupBy": {
+        "type": "string",
+        "enum": [
+          "laboratory",
+          "department",
+          "instrument",
+          "test_category"
+        ],
+        "title": "ForecastGroupBy"
+      },
+      "ForecastRunInfo": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "examples": [
+              "weekday_smoothing"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "description": "other settings count as another version"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "trained_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Trained From"
+          },
+          "trained_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Trained To",
+            "description": "last day the forecast knew. It starts one day later"
+          },
+          "coverage": {
+            "type": "number",
+            "title": "Coverage",
+            "description": "intended share of actual values inside the interval"
+          },
+          "required_history_days": {
+            "type": "integer",
+            "title": "Required History Days",
+            "description": "places with less history have no forecast"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "version",
+          "generated_at",
+          "trained_from",
+          "trained_to",
+          "coverage",
+          "required_history_days"
+        ],
+        "title": "ForecastRunInfo",
+        "description": "Which method made the forecasts, when, and from which data."
+      },
+      "ForecastSeriesItem": {
+        "properties": {
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group",
+            "description": "null without group_by"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ForecastStatus"
+          },
+          "history_days": {
+            "type": "integer",
+            "title": "History Days"
+          },
+          "accuracy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Accuracy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null if there are too few past days"
+          },
+          "past": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastDay"
+            },
+            "type": "array",
+            "title": "Past",
+            "description": "up to four weeks before the forecast, each forecast from the weeks before it"
+          },
+          "forecast": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastDay"
+            },
+            "type": "array",
+            "title": "Forecast",
+            "description": "the seven days after trained_to"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "status",
+          "history_days",
+          "accuracy",
+          "past",
+          "forecast"
+        ],
+        "title": "ForecastSeriesItem"
+      },
+      "ForecastStatus": {
+        "type": "string",
+        "enum": [
+          "ready",
+          "insufficient_history"
+        ],
+        "title": "ForecastStatus"
+      },
+      "Forecasts": {
+        "properties": {
+          "measure": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ForecastRunInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null if no forecast was made yet"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastSeriesItem"
+            },
+            "type": "array",
+            "title": "Series"
+          }
+        },
+        "type": "object",
+        "required": [
+          "measure",
+          "run",
+          "series"
+        ],
+        "title": "Forecasts"
+      },
       "GroupBy": {
         "type": "string",
         "enum": [
@@ -3054,6 +3580,112 @@
           "day"
         ],
         "title": "Interval"
+      },
+      "Level": {
+        "type": "string",
+        "enum": [
+          "total",
+          "laboratory",
+          "department",
+          "laboratory_department",
+          "test_category",
+          "laboratory_test_category",
+          "instrument"
+        ],
+        "title": "Level"
+      },
+      "LevelAccuracy": {
+        "properties": {
+          "forecasts": {
+            "type": "integer",
+            "title": "Forecasts",
+            "description": "days forecast, one to seven days ahead"
+          },
+          "zero_days": {
+            "type": "integer",
+            "title": "Zero Days",
+            "description": "days without any workload, which MAPE leaves out"
+          },
+          "mae": {
+            "type": "number",
+            "title": "Mae",
+            "description": "mean absolute error, per day"
+          },
+          "rmse": {
+            "type": "number",
+            "title": "Rmse",
+            "description": "root mean squared error, per day"
+          },
+          "mape": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mape",
+            "description": "mean of |error| / actual, over days above zero"
+          },
+          "wape": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wape",
+            "description": "sum of |error| / sum of actual, over all days"
+          },
+          "interval_coverage": {
+            "type": "number",
+            "title": "Interval Coverage",
+            "description": "share of days that were inside the interval"
+          },
+          "seasonal_naive_mae": {
+            "type": "number",
+            "title": "Seasonal Naive Mae",
+            "description": "mean absolute error of repeating the same weekday of the week before"
+          },
+          "measure": {
+            "$ref": "#/components/schemas/Measure"
+          },
+          "level": {
+            "$ref": "#/components/schemas/Level"
+          },
+          "series": {
+            "type": "integer",
+            "title": "Series",
+            "description": "number of places or categories that were measured"
+          }
+        },
+        "type": "object",
+        "required": [
+          "forecasts",
+          "zero_days",
+          "mae",
+          "rmse",
+          "mape",
+          "wape",
+          "interval_coverage",
+          "seasonal_naive_mae",
+          "measure",
+          "level",
+          "series"
+        ],
+        "title": "LevelAccuracy"
+      },
+      "Measure": {
+        "type": "string",
+        "enum": [
+          "tests",
+          "samples"
+        ],
+        "title": "Measure",
+        "description": "What a workload forecast counts."
       },
       "Overview": {
         "properties": {

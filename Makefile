@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down watch logs dev-api dev-web migrate data data-million ingest detect types benchmark-indexes benchmark-ingestion benchmark-anomalies check lint test test-unit build
+.PHONY: help setup up down watch logs dev-api dev-web migrate data data-million ingest detect forecast types benchmark-indexes benchmark-ingestion benchmark-anomalies check lint test test-unit build
 
 help: ## Show this help
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
@@ -46,6 +46,9 @@ ingest: ## Load the catalog, then the default dataset (run `make data` and `make
 
 detect: ## Look for anomalies in everything that was ingested
 	cd backend && uv run --env-file ../.env python -m app.anomaly_detection
+
+forecast: ## Forecast the workload of the next seven days from everything that was ingested
+	cd backend && uv run --env-file ../.env python -m app.forecasting
 
 types: ## Generate the frontend's types from the API (run it after changing the API)
 	cd backend && uv run python -m app.openapi

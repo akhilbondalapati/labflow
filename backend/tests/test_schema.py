@@ -90,10 +90,19 @@ class World:
                 "detected_at": T0 + (n + 1) * HOUR, "score": 4.2, "observed": 90,
                 "expected": 40, "evidence": {},
             },
+            "forecast_runs": {
+                "model_version_id": i["model_version"], "trained_from": date(2026, 1, 1),
+                "trained_to": date(2026, 3, 2), "coverage": 0.9, "input_sha256": "0" * 64,
+                "metrics": {},
+            },
+            "forecast_series": {
+                "run_id": i["forecast_run"], "measure": "tests", **place,
+                "instrument_id": i["instrument"], "test_category": str(n), "history_days": 61,
+            },
             "workload_forecasts": {
-                "model_version_id": i["model_version"], "generated_at": T0,
+                "series_id": i["forecast_series"],
                 "target_date": date(2026, 3, 3) + timedelta(days=n), "predicted": 100,
-                "lower": 80, "upper": 120, "coverage": 0.9,
+                "lower": 80, "upper": 120,
             },
         }  # fmt: skip
         return rows[table]
@@ -109,7 +118,7 @@ def add(db: Connection, table: str, values: Values) -> int | None:
 def world(db: Connection) -> World:
     world = World(dict.fromkeys(
         ("laboratory", "department", "test_definition", "ingestion_run", "instrument",
-         "reagent_batch", "sample", "model_version"), 0,
+         "reagent_batch", "sample", "model_version", "forecast_run", "forecast_series"), 0,
     ))  # fmt: skip
     ids = world.ids
     singular = {
@@ -117,6 +126,7 @@ def world(db: Connection) -> World:
         "instruments": "instrument", "reagent_batches": "reagent_batch",
         "test_definitions": "test_definition", "samples": "sample",
         "ingestion_runs": "ingestion_run", "model_versions": "model_version",
+        "forecast_runs": "forecast_run", "forecast_series": "forecast_series",
     }  # fmt: skip
     for table, name in singular.items():
         ids[name] = add(db, table, world.valid(table, 101)) or 0
@@ -187,7 +197,11 @@ CHECKS: list[tuple[str, str, Values]] = [
     ("interval_ordered", "workload_forecasts", {"lower": 101}),
     ("interval_ordered", "workload_forecasts", {"upper": 99}),
     ("interval_ordered", "workload_forecasts", {"lower": -1}),
-    ("coverage_is_a_fraction", "workload_forecasts", {"coverage": 90}),
+    ("coverage_is_a_fraction", "forecast_runs", {"coverage": 90}),
+    ("training_window_ordered", "forecast_runs", {"trained_to": date(2025, 12, 31)}),
+    ("measure_known", "forecast_series", {"measure": "patients"}),
+    ("instrument_has_a_place", "forecast_series", {"laboratory_id": None}),
+    ("history_not_negative", "forecast_series", {"history_days": -1}),
 ]  # fmt: skip
 
 # Two rows that share only these columns must collide.
@@ -203,9 +217,10 @@ UNIQUES: dict[str, tuple[str, tuple[str, ...]]] = {
     "uq_samples_code": ("samples", ("code",)),
     "uq_test_results_source_record_id": ("test_results", ("source_record_id",)),
     "uq_model_versions_purpose_name_version": ("model_versions", ("purpose", "name", "version")),
-    # Null instruments and scopes must count as equal in these two.
+    # Null instruments and scopes must count as equal in the next two.
     "uq_detected_anomalies_finding": ("detected_anomalies", ("detected_at",)),
-    "uq_workload_forecasts_target": ("workload_forecasts", ("generated_at", "target_date")),
+    "uq_forecast_series_scope": ("forecast_series", ("run_id", "measure", "test_category")),
+    "pk_workload_forecasts": ("workload_forecasts", ("series_id", "target_date")),
 }  # fmt: skip
 
 # Each part exists on its own, but they do not belong together.
@@ -220,6 +235,8 @@ MISMATCHES: list[tuple[str, str, Callable[[World], Values]]] = [
      lambda w: QUEUED | {"laboratory_id": w.ids["other_laboratory"]}),
     ("fk_test_results_sample", "test_results", lambda w: {"arrived_at": T0 + 61 * MINUTE}),
     ("fk_detected_anomalies_instrument", "detected_anomalies",
+     lambda w: {"instrument_id": w.ids["other_instrument"]}),
+    ("fk_forecast_series_instrument", "forecast_series",
      lambda w: {"instrument_id": w.ids["other_instrument"]}),
 ]  # fmt: skip
 
@@ -246,6 +263,11 @@ def test_unique_constraints(db: Connection, world: World, name: str) -> None:
     if table == "detected_anomalies":
         # The same moment, but based on a longer window.
         second |= {"window_start": first["window_start"] - HOUR, "window_end": first["window_end"]}
+    if table == "forecast_series":
+        for row in (first, second):  # the total of everything, where all columns are null
+            row |= dict.fromkeys(("laboratory_id", "department_id", "instrument_id"))
+        first |= {"test_category": None}
+        add(db, table, first)
     assert broken_constraint(db, table, second | {c: first[c] for c in shared}) == name
 
 
@@ -306,7 +328,7 @@ def test_every_constraint_has_a_test(db: Connection) -> None:
     )
     # Left out: generated single-column keys, and unique keys that cannot be violated
     # because they contain one. Those exist only as targets of composite foreign keys.
-    generated = {f"pk_{name}" for name in TABLES if name != "unit_conversions"}
+    generated = {f"pk_{name}" for name in TABLES} - set(UNIQUES)
     targets = {
         str(c.name)
         for table in TABLES.values()

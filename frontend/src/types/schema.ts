@@ -198,6 +198,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/forecasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Forecasts
+         * @description The next seven days, and how the forecasts of the last four weeks turned out.
+         */
+        get: operations["get_forecasts_api_v1_forecasts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/forecasts/evaluation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Forecast Evaluation
+         * @description How accurate the method was on all past days, for each kind of place.
+         */
+        get: operations["get_forecast_evaluation_api_v1_forecasts_evaluation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/instruments": {
         parameters: {
             query?: never;
@@ -319,6 +359,52 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * Accuracy
+         * @description Errors of forecasts for past days, each made only from the days before it.
+         */
+        Accuracy: {
+            /**
+             * Forecasts
+             * @description days forecast, one to seven days ahead
+             */
+            forecasts: number;
+            /**
+             * Zero Days
+             * @description days without any workload, which MAPE leaves out
+             */
+            zero_days: number;
+            /**
+             * Mae
+             * @description mean absolute error, per day
+             */
+            mae: number;
+            /**
+             * Rmse
+             * @description root mean squared error, per day
+             */
+            rmse: number;
+            /**
+             * Mape
+             * @description mean of |error| / actual, over days above zero
+             */
+            mape: number | null;
+            /**
+             * Wape
+             * @description sum of |error| / sum of actual, over all days
+             */
+            wape: number | null;
+            /**
+             * Interval Coverage
+             * @description share of days that were inside the interval
+             */
+            interval_coverage: number;
+            /**
+             * Seasonal Naive Mae
+             * @description mean absolute error of repeating the same weekday of the week before
+             */
+            seasonal_naive_mae: number;
+        };
         /** AnomalyDetail */
         AnomalyDetail: {
             /** Id */
@@ -591,6 +677,115 @@ export interface components {
             /** @description first and last day with samples */
             data: components["schemas"]["Period"] | null;
         };
+        /** ForecastDay */
+        ForecastDay: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Predicted */
+            predicted: number;
+            /** Lower */
+            lower: number;
+            /** Upper */
+            upper: number;
+            /**
+             * Actual
+             * @description null as long as the day is not over
+             */
+            actual: number | null;
+        };
+        /** ForecastEvaluation */
+        ForecastEvaluation: {
+            /** @description null if no forecast was made yet */
+            run: components["schemas"]["ForecastRunInfo"] | null;
+            /** Levels */
+            levels: components["schemas"]["LevelAccuracy"][];
+        };
+        /**
+         * ForecastGroupBy
+         * @enum {string}
+         */
+        ForecastGroupBy: "laboratory" | "department" | "instrument" | "test_category";
+        /**
+         * ForecastRunInfo
+         * @description Which method made the forecasts, when, and from which data.
+         */
+        ForecastRunInfo: {
+            /**
+             * Model
+             * @example weekday_smoothing
+             */
+            model: string;
+            /**
+             * Version
+             * @description other settings count as another version
+             */
+            version: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Trained From
+             * Format: date
+             */
+            trained_from: string;
+            /**
+             * Trained To
+             * Format: date
+             * @description last day the forecast knew. It starts one day later
+             */
+            trained_to: string;
+            /**
+             * Coverage
+             * @description intended share of actual values inside the interval
+             */
+            coverage: number;
+            /**
+             * Required History Days
+             * @description places with less history have no forecast
+             */
+            required_history_days: number;
+        };
+        /** ForecastSeriesItem */
+        ForecastSeriesItem: {
+            /**
+             * Group
+             * @description null without group_by
+             */
+            group: string | null;
+            status: components["schemas"]["ForecastStatus"];
+            /** History Days */
+            history_days: number;
+            /** @description null if there are too few past days */
+            accuracy: components["schemas"]["Accuracy"] | null;
+            /**
+             * Past
+             * @description up to four weeks before the forecast, each forecast from the weeks before it
+             */
+            past: components["schemas"]["ForecastDay"][];
+            /**
+             * Forecast
+             * @description the seven days after trained_to
+             */
+            forecast: components["schemas"]["ForecastDay"][];
+        };
+        /**
+         * ForecastStatus
+         * @enum {string}
+         */
+        ForecastStatus: "ready" | "insufficient_history";
+        /** Forecasts */
+        Forecasts: {
+            measure: components["schemas"]["Measure"];
+            /** @description null if no forecast was made yet */
+            run: components["schemas"]["ForecastRunInfo"] | null;
+            /** Series */
+            series: components["schemas"]["ForecastSeriesItem"][];
+        };
         /**
          * GroupBy
          * @enum {string}
@@ -737,6 +932,67 @@ export interface components {
          * @enum {string}
          */
         Interval: "hour" | "day";
+        /**
+         * Level
+         * @enum {string}
+         */
+        Level: "total" | "laboratory" | "department" | "laboratory_department" | "test_category" | "laboratory_test_category" | "instrument";
+        /** LevelAccuracy */
+        LevelAccuracy: {
+            /**
+             * Forecasts
+             * @description days forecast, one to seven days ahead
+             */
+            forecasts: number;
+            /**
+             * Zero Days
+             * @description days without any workload, which MAPE leaves out
+             */
+            zero_days: number;
+            /**
+             * Mae
+             * @description mean absolute error, per day
+             */
+            mae: number;
+            /**
+             * Rmse
+             * @description root mean squared error, per day
+             */
+            rmse: number;
+            /**
+             * Mape
+             * @description mean of |error| / actual, over days above zero
+             */
+            mape: number | null;
+            /**
+             * Wape
+             * @description sum of |error| / sum of actual, over all days
+             */
+            wape: number | null;
+            /**
+             * Interval Coverage
+             * @description share of days that were inside the interval
+             */
+            interval_coverage: number;
+            /**
+             * Seasonal Naive Mae
+             * @description mean absolute error of repeating the same weekday of the week before
+             */
+            seasonal_naive_mae: number;
+            measure: components["schemas"]["Measure"];
+            level: components["schemas"]["Level"];
+            /**
+             * Series
+             * @description number of places or categories that were measured
+             */
+            series: number;
+        };
+        /**
+         * Measure
+         * @description What a workload forecast counts.
+         * @enum {string}
+         */
+        Measure: "tests" | "samples";
         /** Overview */
         Overview: {
             period: components["schemas"]["Period"];
@@ -1559,6 +1815,108 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnomalyDetail"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_forecasts_api_v1_forecasts_get: {
+        parameters: {
+            query?: {
+                laboratory?: string | null;
+                department?: string | null;
+                instrument?: string | null;
+                test_category?: string | null;
+                /** @description samples are not forecast by instrument or test category */
+                measure?: components["schemas"]["Measure"];
+                group_by?: components["schemas"]["ForecastGroupBy"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Forecasts"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_forecast_evaluation_api_v1_forecasts_evaluation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastEvaluation"];
                 };
             };
             /** @description Unprocessable Entity */

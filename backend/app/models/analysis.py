@@ -29,6 +29,13 @@ class Category(StrEnum):
     INSTRUMENT_OUTAGE = "instrument_outage"
 
 
+class Measure(StrEnum):
+    """What a workload forecast counts."""
+
+    TESTS = "tests"
+    SAMPLES = "samples"
+
+
 class ModelVersion(Base):
     """A method with fixed parameters, the data it was fitted on and how well it scored."""
 
@@ -114,38 +121,87 @@ class DetectedAnomaly(Base):
     created_at: Mapped[CreatedAt]
 
 
-class WorkloadForecast(Base):
-    """Expected test volume for one day. A null scope column means "all of them"."""
+class ForecastRun(Base):
+    """One application of a forecasting method to all the data known at that time."""
 
-    __tablename__ = "workload_forecasts"
+    __tablename__ = "forecast_runs"
     __table_args__ = (
+        CheckConstraint("trained_from <= trained_to", name="training_window_ordered"),
+        CheckConstraint("coverage > 0 AND coverage < 1", name="coverage_is_a_fraction"),
+    )
+
+    id: Mapped[IntId]
+    model_version_id: Mapped[int] = mapped_column(ForeignKey("model_versions.id"))
+    generated_at: Mapped[CreatedAt]
+    # The first and last day of data, both included. The forecast starts one day later.
+    trained_from: Mapped[date]
+    trained_to: Mapped[date]
+    coverage: Mapped[float]  # intended share of actual values inside the intervals
+    # Of the daily counts, to see whether anything changed since.
+    input_sha256: Mapped[str]
+    # Accuracy on past days, by measure and level.
+    metrics: Mapped[dict[str, Any]] = mapped_column(JSONB)
+
+
+class ForecastSeries(Base):
+    """What a run looked at. A null scope column means "all of them".
+
+    A series with too little history is stored as well, without forecasts, so that its absence can
+    be explained.
+    """
+
+    __tablename__ = "forecast_series"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["instrument_id", "laboratory_id", "department_id"],
+            ["instruments.id", "instruments.laboratory_id", "instruments.department_id"],
+            name="fk_forecast_series_instrument",
+        ),
         UniqueConstraint(
-            "generated_at",
-            "model_version_id",
+            "run_id",
+            "measure",
             "laboratory_id",
             "department_id",
             "instrument_id",
             "test_category",
-            "target_date",
-            name="uq_workload_forecasts_target",
+            name="uq_forecast_series_scope",
             postgresql_nulls_not_distinct=True,
         ),
+        CheckConstraint("measure IN ('tests', 'samples')", name="measure_known"),
+        # The foreign key above is not checked if one of its columns is null.
+        CheckConstraint(
+            "instrument_id IS NULL OR num_nulls(laboratory_id, department_id) = 0",
+            name="instrument_has_a_place",
+        ),
+        CheckConstraint("history_days >= 0", name="history_not_negative"),
+    )
+
+    id: Mapped[BigId]
+    run_id: Mapped[int] = mapped_column(ForeignKey("forecast_runs.id"))
+    measure: Mapped[str]
+    laboratory_id: Mapped[int | None] = mapped_column(ForeignKey("laboratories.id"))
+    department_id: Mapped[int | None] = mapped_column(ForeignKey("departments.id"))
+    instrument_id: Mapped[SmallRef | None]
+    test_category: Mapped[str | None]
+    history_days: Mapped[int]
+    # Accuracy on past days. Null if there were too few to measure it.
+    metrics: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+
+
+class WorkloadForecast(Base):
+    """The forecast for one day. For days up to the run's trained_to, it is what the method
+    would have said one to seven days earlier, for comparison with what happened."""
+
+    __tablename__ = "workload_forecasts"
+    __table_args__ = (
         CheckConstraint(
             "0 <= lower AND lower <= predicted AND predicted <= upper AND upper < 'Infinity'",
             name="interval_ordered",
         ),
-        CheckConstraint("coverage > 0 AND coverage < 1", name="coverage_is_a_fraction"),
     )
 
-    id: Mapped[BigId]
-    model_version_id: Mapped[int] = mapped_column(ForeignKey("model_versions.id"))
-    generated_at: Mapped[datetime]
-    target_date: Mapped[date]
-    laboratory_id: Mapped[int | None] = mapped_column(ForeignKey("laboratories.id"))
-    department_id: Mapped[int | None] = mapped_column(ForeignKey("departments.id"))
-    instrument_id: Mapped[int | None] = mapped_column(ForeignKey("instruments.id"))
-    test_category: Mapped[str | None]
+    series_id: Mapped[int] = mapped_column(ForeignKey("forecast_series.id"), primary_key=True)
+    target_date: Mapped[date] = mapped_column(primary_key=True)
     predicted: Mapped[float]
     lower: Mapped[float]
     upper: Mapped[float]
-    coverage: Mapped[float]  # intended share of actual values inside the interval

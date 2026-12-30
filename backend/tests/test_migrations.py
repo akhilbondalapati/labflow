@@ -103,6 +103,24 @@ def test_runs_from_before_attempts_were_counted_get_one(engine: Engine) -> None:
     assert runs == [("waiting", 0, 0), ("killed", 1, 0), ("done", 1, 9)]
 
 
+def test_replacing_the_forecast_table_never_deletes_rows(engine: Engine) -> None:
+    with engine.begin() as connection:
+        command.upgrade(alembic_config(connection), "0005")
+        connection.execute(
+            text("""
+            WITH model AS (INSERT INTO model_versions (purpose, name, version)
+                           VALUES ('forecasting', 'other', '1') RETURNING id)
+            INSERT INTO workload_forecasts (model_version_id, generated_at, target_date, predicted,
+                                            lower, upper, coverage)
+            SELECT id, now(), '2026-01-01', 2, 1, 3, 0.9 FROM model
+            """)
+        )
+    with pytest.raises(ProgrammingError, match="contains rows"), engine.begin() as connection:
+        command.upgrade(alembic_config(connection), "0006")
+    with engine.connect() as connection:
+        assert connection.scalar(text("SELECT count(*) FROM workload_forecasts")) == 1
+
+
 def test_foreign_keys_have_the_type_of_the_column_they_point_to(engine: Engine) -> None:
     """A narrower column would work until identifiers outgrow it."""
     with engine.begin() as connection:

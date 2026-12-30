@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import FastAPI
 
 from app import __version__
-from app.api import analytics, anomalies, health, records
+from app.api import analytics, anomalies, forecasts, health, records
 from app.core.config import Settings
 from app.core.database import build_engine
 from app.core.errors import register_error_handlers
@@ -39,6 +39,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_error_handlers(app)
     app.include_router(health.router)
     unavailable: dict[int | str, dict[str, Any]] = {503: {"model": ErrorResponse}}
-    for router in (analytics.router, anomalies.router, records.router):
+    for router in (analytics.router, anomalies.router, forecasts.router, records.router):
         app.include_router(router, prefix="/api/v1", responses=unavailable)
     return app
