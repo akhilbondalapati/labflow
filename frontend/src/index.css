@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 
-@theme {
+/* Static, because charts use colors that Tailwind does not see and would leave out. */
+@theme static {
   --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --color-canvas: #f6f7f8;
   --color-surface: #ffffff;
@@ -8,15 +9,49 @@
   --color-ink: #17212b;
   --color-muted: #55626f;
   --color-accent: #0f5c6e;
+  --color-accent-soft: #e3eef1;
   --color-ok: #1a6e42;
+  --color-warn: #8a5300;
   --color-bad: #b3261e;
+
+  /* Data. The order was checked for color blindness, so new series take the next one. */
+  --color-series-1: #257de0;
+  --color-series-2: #f47230;
+  --color-series-3: #00b894;
+  --color-series-4: #f2a600;
+  --color-series-5: #ee7fac;
+  --color-series-6: #008a17;
+  --color-series-7: #6a4ce2;
+  --color-series-8: #ec4647;
+  --color-grid: #e7e9ec;
+
+  /* From little to much, in one hue. */
+  --color-heat-0: #eef5fe;
+  --color-heat-1: #cce3fd;
+  --color-heat-2: #9dc8f7;
+  --color-heat-3: #6aabf1;
+  --color-heat-4: #338ced;
+  --color-heat-5: #1b64be;
+  --color-heat-6: #0e3d7e;
 }
 
 @layer base {
+  :root {
+    color-scheme: light;
+  }
   body {
     @apply bg-canvas text-ink antialiased;
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-accent;
+  }
+}
+
+@layer components {
+  .button {
+    @apply inline-flex min-h-8 items-center rounded-md border border-line bg-surface px-3 text-sm font-medium hover:bg-canvas aria-disabled:opacity-60;
+  }
+  .field {
+    @apply h-9 w-full min-w-0 rounded-md border border-line bg-surface px-2 text-sm;
   }
 }

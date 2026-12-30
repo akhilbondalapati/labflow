@@ -41,8 +41,11 @@ Built so far:
   daily total is 5.4% (MAPE), and 24% smaller than that of repeating last week. SARIMA, Holt-Winters and
   gradient boosting were no better on ordinary data, so the simple method is used. See
   [the guide](docs/FORECASTING.md).
+- **Interface:** an operations dashboard and interactive laboratory analytics. The filters are part of the
+  address, so every view can be shared. Each chart is also a table that can be downloaded, and everything works
+  with a keyboard. See [the interface guide](docs/INTERFACE.md).
 
-The dashboard is not built yet. [DEVELOPMENT.md](DEVELOPMENT.md) has the
+Pages for ingestion, anomalies and forecasts are not built yet. [DEVELOPMENT.md](DEVELOPMENT.md) has the
 roadmap.
 
 ## Run it
@@ -93,7 +96,7 @@ lists the other commands.
 |---|---|
 | API | Python 3.12, FastAPI, Pydantic, SQLAlchemy, psycopg 3 |
 | Database | PostgreSQL 18, Alembic |
-| Frontend | React, TypeScript, Vite, Tailwind CSS, TanStack Query |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, Recharts |
 | Simulation | Python, NumPy |
 | Quality | pytest, mypy, Ruff, Vitest, ESLint, GitHub Actions |
 
@@ -104,6 +107,7 @@ lists the other commands.
 - [Ingestion: validation, duplicates, interruptions and speed](docs/INGESTION.md)
 - [API: endpoints and what each metric means](docs/API.md)
 - [Performance: response times under load, before and after](docs/PERFORMANCE.md)
+- [Interface: pages, filters and states](docs/INTERFACE.md)
 - [Anomaly detection: methods, alerts and evaluation](docs/ANOMALY_DETECTION.md)
 - [Forecasting: method, intervals and evaluation](docs/FORECASTING.md)
 - [Synthetic data: design and assumptions](docs/SIMULATION.md)

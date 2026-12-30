@@ -21,6 +21,7 @@ from app.schemas.analytics import (
     DataQuality,
     FilterOptions,
     Overview,
+    TestCategory,
     Throughput,
     TurnaroundTimes,
     Utilization,
@@ -32,11 +33,18 @@ router = APIRouter(prefix="/analytics", tags=["analytics"])
 @router.get("/filters")
 def get_filters(connection: Database) -> FilterOptions:
     """The values the other endpoints accept, and the period that has data."""
-    category = TestDefinition.category
+    offered: dict[str, list[str]] = {}
+    for category, department in connection.execute(
+        select(TestDefinition.category, Department.name)
+        .join(Department, Department.id == TestDefinition.department_id)
+        .distinct()
+        .order_by(TestDefinition.category, Department.name)
+    ):
+        offered.setdefault(category, []).append(department)
     return FilterOptions(
         laboratories=list(connection.scalars(select(Laboratory.code).order_by(Laboratory.id))),
         departments=list(connection.scalars(select(Department.name).order_by(Department.id))),
-        test_categories=list(connection.scalars(select(category).distinct().order_by(category))),
+        test_categories=[TestCategory(name=n, departments=d) for n, d in offered.items()],
         data=data_period(connection),
     )
 

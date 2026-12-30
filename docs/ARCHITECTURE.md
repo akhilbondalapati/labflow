@@ -76,6 +76,12 @@ methods, and [ADR 0010](adr/0010-statistical-detectors.md) the reasons.
 Requests read the stored forecasts and count what really happened. [FORECASTING.md](FORECASTING.md)
 describes the method and its accuracy, and [ADR 0012](adr/0012-simple-forecast.md) the reasons.
 
+## Interface
+
+The React application only shows what the API answers. The filters live in the address
+([ADR 0014](adr/0014-filters-in-the-address.md)), TanStack Query remembers the answers, and Recharts
+draws them. [INTERFACE.md](INTERFACE.md) describes the pages.
+
 ## API request lifecycle
 
 ```mermaid

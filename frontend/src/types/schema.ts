@@ -673,7 +673,7 @@ export interface components {
             /** Departments */
             departments: string[];
             /** Test Categories */
-            test_categories: string[];
+            test_categories: components["schemas"]["TestCategory"][];
             /** @description first and last day with samples */
             data: components["schemas"]["Period"] | null;
         };
@@ -1223,6 +1223,16 @@ export interface components {
          * @enum {string}
          */
         Severity: "low" | "medium" | "high";
+        /** TestCategory */
+        TestCategory: {
+            /** Name */
+            name: string;
+            /**
+             * Departments
+             * @description the departments that offer these tests
+             */
+            departments: string[];
+        };
         /** Throughput */
         Throughput: {
             period: components["schemas"]["Period"];
