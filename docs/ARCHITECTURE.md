@@ -62,6 +62,18 @@ asked for ([ADR 0009](adr/0009-metrics-on-request.md)). The routes in
 Requests only read what is stored. [ANOMALY_DETECTION.md](ANOMALY_DETECTION.md) describes the
 methods, and [ADR 0010](adr/0010-statistical-detectors.md) the reasons.
 
+## Forecasting
+
+`make forecast` runs [forecasting/](../backend/app/forecasting) as another separate process:
+
+1. `history.py` counts tests and samples per day for every place, in one snapshot.
+2. `model.py` turns one series of counts into seven numbers.
+3. `backtest.py` repeats that for every past day, which gives the accuracy and the intervals.
+4. `store.py` stores a run, unless nothing changed since the last one.
+
+Requests read the stored forecasts and count what really happened. [FORECASTING.md](FORECASTING.md)
+describes the method and its accuracy, and [ADR 0012](adr/0012-simple-forecast.md) the reasons.
+
 ## API request lifecycle
 
 ```mermaid

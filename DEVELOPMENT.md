@@ -4,11 +4,11 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 
 ## Current state
 
-- **Finished:** Sessions 1 to 8: foundation, data generator, database schema, ingestion with
+- **Finished:** Sessions 1 to 9: foundation, data generator, database schema, ingestion with
   validation, bulk loading and benchmarks, analytics API, statistical anomaly detection
-  and its evaluation
-- **Next:** Session 9, seven-day workload forecasting, [issue 7](https://github.com/akhilbondalapati/labflow/issues/7). Not started, needs Akhil's go-ahead.
-- **Branch:** `feat/anomaly-evaluation`, with a pull request into `main`. Start Session 9
+  and its evaluation, workload forecasting
+- **Next:** Session 10, API performance, [issue 8](https://github.com/akhilbondalapati/labflow/issues/8). Not started, needs Akhil's go-ahead.
+- **Branch:** `feat/forecasting`, with a pull request into `main`. Start Session 10
   from `main` once it is merged.
 
 ## Roadmap
@@ -23,8 +23,8 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 | 6 | Analytics API | [5](https://github.com/akhilbondalapati/labflow/issues/5) | Done |
 | 7 | Statistical anomaly detection | [6](https://github.com/akhilbondalapati/labflow/issues/6) | Done |
 | 8 | Isolation Forest and evaluation | [6](https://github.com/akhilbondalapati/labflow/issues/6) | Done |
-| 9 | Workload forecasting | [7](https://github.com/akhilbondalapati/labflow/issues/7) | Next |
-| 10 | API performance | [8](https://github.com/akhilbondalapati/labflow/issues/8) | |
+| 9 | Workload forecasting | [7](https://github.com/akhilbondalapati/labflow/issues/7) | Done |
+| 10 | API performance | [8](https://github.com/akhilbondalapati/labflow/issues/8) | Next |
 | 11-12 | Product interface | [9](https://github.com/akhilbondalapati/labflow/issues/9) | |
 | 13 | Large-scale benchmarks | [10](https://github.com/akhilbondalapati/labflow/issues/10) | |
 | 14 | End-to-end tests, accessibility, security | [11](https://github.com/akhilbondalapati/labflow/issues/11) | |
@@ -40,7 +40,7 @@ Measured locally on an Apple M3 Pro. [INGESTION.md](docs/INGESTION.md#speed) has
 | Ingestion throughput | 1,000+ records/s | 18,396 records/s over a million records |
 | Analytical API P95 latency | < 200 ms | |
 | Anomaly detection F1 | ≥ 0.90 | **Missed:** 0.79 (0.74 to 0.82), see [why](docs/ANOMALY_DETECTION.md#why-not-090) |
-| Seven-day forecast MAPE | < 15% | |
+| Seven-day forecast MAPE | < 15% | 5.4% (5.2 to 5.7) for all samples per day, [more](docs/FORECASTING.md#results) |
 | Backend test coverage | ≥ 85% | 99% of the backend so far |
 
 ## Decisions
@@ -49,7 +49,7 @@ Recorded decisions are in [docs/adr](docs/adr): one service and one database, sy
 database access, TypeScript 6 with ESLint, a separate simulator project, guarded duplicate
 columns, a BRIN index for time ranges, a catalog that records cannot extend, COPY with
 resumable runs, metrics calculated on request, one statistical test for each kind of
-anomaly, and no Isolation Forest.
+anomaly, no Isolation Forest, and one simple forecast for every place.
 
 Additions to the specification:
 
@@ -69,13 +69,13 @@ Proposals for later sessions, not decided yet:
   overview took about 1.1 s and turnaround times 1.8 s, against 13 to 140 ms for 30 days.
   Precomputed daily counts would help throughput and data quality. Exact percentiles need the
   rows, so try reading fewer of them first (three percentile pairs are sorted per request).
-- **Sessions 11-12:** the overview does not show the forecast yet. Active alerts are at
-  `/anomalies?active=true`.
+- **Sessions 11-12:** the overview does not contain the forecast. It is at `/forecasts`, with the past
+  four weeks in the same shape for the chart. Active alerts are at `/anomalies?active=true`.
 - **Detectors:** the workload detector could compare itself with a z-score, which raised fewer false
   alarms, and queue alerts could need a second reason. Either needs new evaluation seeds, because
   101 to 110 have been seen.
-- **Session 9:** report forecasts mainly as improvement over seasonal naive, which already
-  reaches about 8% error on total daily volume. The 15% target alone proves little.
+- **Forecasts:** Holt-Winters is the first candidate if demand changes often, because it was 4% better
+  after a sudden drop. Judging it needs new seeds, because 201 to 210 have been seen.
 
 ## Conventions
 
@@ -99,6 +99,24 @@ Proposals for later sessions, not decided yet:
   only a few records. A live backlog display will need a cutoff during the day.
 
 ## Session log
+
+### Session 9, 2026-12-29
+
+Added seven-day forecasts for 108 series (`make forecast`), `/api/v1/forecasts` and
+`/api/v1/forecasts/evaluation`, and a comparison of ten methods (`make benchmark-forecasts`). Migration
+0006 stores runs, series and daily forecasts. On ten reserved datasets, the daily total of samples has a
+MAPE of 5.4%, 24% less error than repeating last week, and intervals that contain 90 to 94%.
+
+Decided here (ADR 0012): a smoothed level times a weekday pattern, because SARIMA, Holt-Winters and
+gradient boosting were no better on ordinary data. statsmodels is a development dependency only.
+
+The simulator never changes its demand suddenly, so a second scenario removes 30% of the tests from one
+day on. Without it, the average of all weeks would have won, and it fails completely after such a
+change. In that scenario, Holt-Winters is 4% better than LabFlow, and for the overall total LabFlow is
+worse than repeating last week. Nothing was changed after seeing this.
+
+51 bugs were planted one at a time. The tests caught 44, and 50 after more tests were added. The last
+one is harmless.
 
 ### Session 8, 2026-12-29
 

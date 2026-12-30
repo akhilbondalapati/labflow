@@ -12,6 +12,8 @@ every parameter and response field.
 | `/analytics/utilization` | How busy each instrument was, and how often its tests failed |
 | `/analytics/data-quality` | Accepted and rejected rows per day, and the reasons |
 | `/anomalies`, `/anomalies/{id}` | Alerts of the latest detection run, and one alert with its evidence |
+| `/forecasts` | The next seven days, and how the forecasts of the last four weeks turned out |
+| `/forecasts/evaluation` | How accurate the forecasts are, for each kind of place |
 | `/instruments` | Instruments with their laboratory and department |
 | `/samples`, `/samples/{code}` | Samples, and one sample with all its tests |
 | `/ingestion/jobs`, `/ingestion/jobs/{id}`, `/ingestion/jobs/{id}/errors` | Ingested files, one file, and its rejected rows |
@@ -35,6 +37,20 @@ All analytics endpoints accept `start_date`, `end_date`, `laboratory`, `departme
 it covers everything. An alert for a whole department is not listed under its instruments. `detector`
 says up to when the data was checked, and is null if `make detect` was never run.
 [ANOMALY_DETECTION.md](ANOMALY_DETECTION.md) explains the categories.
+
+## Forecasts
+
+`/forecasts` answers for everything together, or for one `laboratory`, `department`, `instrument` or
+`test_category`. `group_by` gives one series for each of them. `measure` is `tests` or `samples`.
+
+- **`past` and `forecast` have the same shape:** a day, the prediction with its interval, and the
+  `actual` number. `actual` is counted when you ask, so it appears as soon as the data is there. It
+  is null for a day that is not over.
+- **`status` is `insufficient_history`** if a place has less than 56 days of data.
+- **Combinations without forecasts are errors**, such as a department with a test category.
+- `run` says which data the forecast knew, and is null if `make forecast` was never run.
+
+[FORECASTING.md](FORECASTING.md) explains the method and the accuracy measures.
 
 ## What the metrics mean
 
