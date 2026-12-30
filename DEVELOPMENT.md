@@ -4,11 +4,12 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 
 ## Current state
 
-- **Finished:** Sessions 1 to 10: foundation, data generator, database schema, ingestion with
+- **Finished:** Sessions 1 to 11: foundation, data generator, database schema, ingestion with
   validation, bulk loading and benchmarks, analytics API, statistical anomaly detection
-  and its evaluation, workload forecasting, API performance
-- **Next:** Session 11, product interface, [issue 9](https://github.com/akhilbondalapati/labflow/issues/9). Not started, needs Akhil's go-ahead.
-- **Branch:** `perf/api-latency`, with a pull request into `main`. Start Session 11
+  and its evaluation, workload forecasting, API performance, operations and analytics pages
+- **Next:** Session 12, pages for ingestion, anomalies and forecasts, [issue 9](https://github.com/akhilbondalapati/labflow/issues/9).
+  Not started, needs Akhil's go-ahead.
+- **Branch:** `feat/dashboard`, with a pull request into `main`. Start Session 12
   from `main` once it is merged.
 
 ## Roadmap
@@ -25,7 +26,8 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 | 8 | Isolation Forest and evaluation | [6](https://github.com/akhilbondalapati/labflow/issues/6) | Done |
 | 9 | Workload forecasting | [7](https://github.com/akhilbondalapati/labflow/issues/7) | Done |
 | 10 | API performance | [8](https://github.com/akhilbondalapati/labflow/issues/8) | Done |
-| 11-12 | Product interface | [9](https://github.com/akhilbondalapati/labflow/issues/9) | Next |
+| 11 | Operations and analytics pages | [9](https://github.com/akhilbondalapati/labflow/issues/9) | Done |
+| 12 | Ingestion, anomaly and forecast pages | [9](https://github.com/akhilbondalapati/labflow/issues/9) | Next |
 | 13 | Large-scale benchmarks | [10](https://github.com/akhilbondalapati/labflow/issues/10) | |
 | 14 | End-to-end tests, accessibility, security | [11](https://github.com/akhilbondalapati/labflow/issues/11) | |
 | 15 | Portfolio documentation | [12](https://github.com/akhilbondalapati/labflow/issues/12) | |
@@ -50,8 +52,8 @@ Recorded decisions are in [docs/adr](docs/adr): one service and one database, sy
 database access, TypeScript 6 with ESLint, a separate simulator project, guarded duplicate
 columns, a BRIN index for time ranges, a catalog that records cannot extend, COPY with
 resumable runs, metrics calculated on request, one statistical test for each kind of
-anomaly, no Isolation Forest, one simple forecast for every place, and totals per day kept by
-triggers.
+anomaly, no Isolation Forest, one simple forecast for every place, totals per day kept by
+triggers, and filters in the address.
 
 Additions to the specification:
 
@@ -62,15 +64,15 @@ Additions to the specification:
 
 Proposals for later sessions, not decided yet:
 
-- **Session 11, `POST /ingestion/jobs`:** the upload page needs it. Run ingestion in a worker
+- **Session 12, `POST /ingestion/jobs`:** the upload page needs it. Run ingestion in a worker
   that claims `pending` runs from PostgreSQL, instead of adding Redis. Sessions 5 and 6 left it
   out because nothing creates such jobs yet.
 - **Session 13:** `benchmarks/ingestion_benchmark.py` measures 10,000, 100,000 and a million
   records. What is missing from issue 10 is 500,000 and the charts.
 - **Answers about a full year** take 0.25 s for the overview and turnaround times, and over a second
   with ten clients. If the dashboard offers years, remember answers until the next ingestion.
-- **Sessions 11-12:** the overview does not contain the forecast. It is at `/forecasts`, with the past
-  four weeks in the same shape for the chart. Active alerts are at `/anomalies?active=true`.
+- **Session 13, system performance page:** section 10 asks for it, but no session of the plan includes it. It
+  fits next to the benchmarks whose results it shows.
 - **Detectors:** the workload detector could compare itself with a z-score, which raised fewer false
   alarms, and queue alerts could need a second reason. Either needs new evaluation seeds, because
   101 to 110 have been seen.
@@ -95,10 +97,24 @@ Proposals for later sessions, not decided yet:
 - Node.js 25 prints an engine warning because Vitest supports 24 and 26. CI and the
   containers use 24.
 - The repository has no license yet, so by default others may not reuse the code.
-- The simulated period ends at midnight, when laboratories are quiet, so the final backlog is
-  only a few records. A live backlog display will need a cutoff during the day.
+- The simulated period ends at midnight, when laboratories are quiet, so the number of open tests at the
+  end is small. The operations page therefore shows it by the hour.
 
 ## Session log
+
+### Session 11, 2026-12-30
+
+Added the operations and analytics pages, with shared filters, a table and a CSV download for every chart, and
+loading, empty and error states for each part.
+
+Decided here (ADR 0014): the filters live only in the address. `/analytics/filters` now says which departments
+offer a test category, so the interface does not offer combinations that do not exist.
+
+Found by looking at the pages, not by tests: Tailwind had left out chart colors that it thought were unused, so
+two lines and most of the heatmap were invisible. The production build was also run behind nginx, because its
+security policy could have blocked the charts, and with the API stopped.
+
+29 bugs were planted one at a time. The tests caught 27, and the other two after more tests.
 
 ### Session 10, 2026-12-30
 
