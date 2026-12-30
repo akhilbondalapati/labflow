@@ -7,13 +7,10 @@ back, so the detectors see exactly what they see in LabFlow.
 
 import argparse
 import json
-import os
-import subprocess
 import tempfile
 import time
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from concurrent.futures import ProcessPoolExecutor
-from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from itertools import repeat
@@ -24,7 +21,6 @@ import numpy as np
 import sklearn
 from scipy.stats import binom, nbinom, norm
 from sklearn.metrics import average_precision_score
-from sqlalchemy import Engine, create_engine, make_url, text
 
 from anomaly_methods import METHODS, gather
 from anomaly_scoring import (
@@ -48,17 +44,13 @@ from app.anomaly_detection.detectors import Signal
 from app.anomaly_detection.observations import Bools, Floats, Ints, Observations, load
 from app.anomaly_detection.statistics import DAY
 from app.anomaly_detection.store import version_of
-from app.core.config import Settings
-from app.ingestion.catalog import DEFAULT_CATALOG, read_catalog, store_catalog
-from app.ingestion.pipeline import ingest, ingestion_engine
-from app.migrate import MigrationSettings, migrate
 from app.models.analysis import Category
+from evaluation_datasets import WORKERS, ingested, template
 
 RESERVED = tuple(range(101, 111))
 FIT_DAYS = 60
 CHOOSE = (60 * DAY, 120 * DAY)
 SCORE = (120 * DAY, 180 * DAY)
-WORKERS = 5  # each needs about 1 GB
 OFF = float("inf")
 # Every score is roughly in standard deviations, so all methods choose from the same thresholds.
 THRESHOLDS = (OFF, 25, 20, 15, 12, 10, 8, 7, 6, 5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5)
@@ -382,72 +374,12 @@ def hindsight(
 # Datasets
 
 
-TEMPLATE = "labflow_evaluation"
-
-
-def urls_of(database: str) -> tuple[str, str]:
-    """The addresses of a database for its owner and for the API's restricted role."""
-    urls = (os.environ["LABFLOW_MIGRATION_DATABASE_URL"], os.environ["LABFLOW_DATABASE_URL"])
-    owner, api = (
-        make_url(url).set(database=database).render_as_string(hide_password=False) for url in urls
-    )
-    return owner, api
-
-
-@contextmanager
-def database(name: str, template: str = "template1") -> Iterator[Engine]:
-    """A database that replaces an earlier one of this name and is removed afterwards."""
-    owner, api = urls_of(name)
-    admin = create_engine(make_url(owner).set(database="postgres"), isolation_level="AUTOCOMMIT")
-    engine = ingestion_engine(Settings.model_validate({"database_url": api}))
-    drop = text(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)")
-    try:
-        with admin.connect() as connection:
-            connection.execute(drop)
-            connection.execute(text(f"CREATE DATABASE {name} TEMPLATE {template}"))
-        yield engine
-    finally:
-        engine.dispose()
-        with admin.connect() as connection:
-            connection.execute(drop)
-        admin.dispose()
-
-
-@contextmanager
-def template() -> Iterator[None]:
-    """An empty LabFlow database. Copying it is safe to do several times at once, and migrating
-    is not."""
-    with database(TEMPLATE) as engine:
-        owner, api = urls_of(TEMPLATE)
-        migrate(MigrationSettings.model_validate(
-            {"migration_database_url": owner, "database_url": api}))  # fmt: skip
-        with engine.begin() as connection:
-            store_catalog(connection, read_catalog(DEFAULT_CATALOG))
-        engine.dispose()  # A database with open connections cannot be copied.
-        yield
-
-
-def generate(seed: int, folder: Path) -> Path:
-    """The simulator is a separate project, so it runs as a separate program."""
-    out = folder / f"seed{seed}"
-    subprocess.run(
-        ["uv", "run", "python", "-m", "labsim", "--seed", str(seed), "--out", str(out)],
-        cwd=Path(__file__).parent.parent / "simulation",
-        env={k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"},
-        check=True, capture_output=True,
-    )  # fmt: skip
-    return out
-
-
 def run_dataset(seed: int, config: DetectionConfig) -> Examined:
     """From the simulator to the alerts, the way that real data would go."""
     with tempfile.TemporaryDirectory() as folder:
-        out = generate(seed, Path(folder))
-        with database(f"{TEMPLATE}_{seed}", TEMPLATE) as engine:
-            (run,) = ingest(engine, [out / "source" / "records.csv"])
-            assert run.error is None, run.error
-            with engine.connect() as connection:
-                data = load(connection)
+        out = Path(folder) / "data"
+        with ingested(seed, out) as engine, engine.connect() as connection:
+            data = load(connection)
         assert data is not None
         anomalies = read_answer_key(out / "ground_truth" / "episodes.csv", data, f"{seed}:")
     print(f"seed {seed}: {len(data.sample):,} tests, {len(anomalies)} anomalies", flush=True)
