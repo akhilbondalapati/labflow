@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down watch logs dev-api dev-web migrate data data-million ingest detect forecast types benchmark-indexes benchmark-ingestion benchmark-anomalies check lint test test-unit build
+.PHONY: help setup up down watch logs dev-api dev-web migrate data data-million ingest detect forecast types benchmark-indexes benchmark-ingestion benchmark-anomalies benchmark-forecasts check lint test test-unit build
 
 help: ## Show this help
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
@@ -69,6 +69,11 @@ benchmark-anomalies: ## Score anomaly detection on ten datasets with a known ans
 	docker compose up --detach --wait db
 	cd backend && OMP_NUM_THREADS=1 PYTHONPATH=.:../benchmarks uv run --env-file ../.env python \
 		../benchmarks/anomaly_benchmark.py --out ../benchmarks/results/anomaly_evaluation.json
+
+benchmark-forecasts: ## Compare forecasting methods on ten datasets (about 3 minutes)
+	docker compose up --detach --wait db
+	cd backend && OMP_NUM_THREADS=1 PYTHONPATH=.:../benchmarks uv run --env-file ../.env python \
+		../benchmarks/forecast_benchmark.py --out ../benchmarks/results/forecast_evaluation.json
 
 check: lint test build ## Run everything CI runs, except the container job
 
