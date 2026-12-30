@@ -40,6 +40,7 @@ export function SystemStatus() {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
+          <title>System status · LabFlow</title>
           <h1 className="text-xl font-semibold">System status</h1>
           <p className="mt-1 text-sm text-muted tabular-nums">
             {checkedAt > 0
@@ -56,7 +57,7 @@ export function SystemStatus() {
             void health.refetch()
             void readiness.refetch()
           }}
-          className="rounded-md border border-line bg-surface px-3 py-1.5 text-sm font-medium hover:bg-canvas aria-disabled:opacity-60"
+          className="button"
         >
           Check now
         </button>

@@ -1,11 +1,8 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test, vi } from 'vitest'
+import { expect, test } from 'vitest'
 
-import { App } from '../src/App'
-
-type Reply = [status: number, body: unknown]
+import { open, type Reply, serve } from './api'
 
 const healthy: Reply = [200, { status: 'ok', version: '9.8.7', environment: 'test' }]
 const ready: Reply = [200, { status: 'ready', database: { status: 'ok', latency_ms: 1.25 } }]
@@ -14,25 +11,8 @@ const notReady: Reply = [
   { status: 'not_ready', database: { status: 'unavailable', latency_ms: null } },
 ]
 
-/** Serve these replies until changed. A missing reply is a network failure. */
-function serve(replies: Record<string, Reply | undefined>) {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn((path: string) => {
-      const reply = replies[path]
-      return reply
-        ? Promise.resolve(new Response(JSON.stringify(reply[1]), { status: reply[0] }))
-        : Promise.reject(new TypeError('Failed to fetch'))
-    }),
-  )
-}
-
-function renderApp() {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <App />
-    </QueryClientProvider>,
-  )
+const renderApp = () => {
+  open('/system')
 }
 
 function row(name: string) {
