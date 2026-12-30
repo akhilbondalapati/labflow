@@ -6,7 +6,7 @@ count, and a day without any is a true zero.
 
 from collections import defaultdict
 from collections.abc import Collection, Iterator
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
 from typing import Any
@@ -73,12 +73,6 @@ class History:
     def empty_days(self) -> int:
         """Days on which nothing arrived anywhere. Usually a file is missing."""
         return int((self.counts[Series(Measure.TESTS)] == 0).sum())
-
-    def until(self, last_day: date) -> "History":
-        """The same data as it was at the end of an earlier day."""
-        days = (last_day - self.first_day).days + 1
-        counts = {series: values[:days] for series, values in self.counts.items()}
-        return replace(self, last_day=last_day, counts=counts)
 
 
 def last_complete_day(connection: Connection, since: datetime | None = None) -> date | None:
