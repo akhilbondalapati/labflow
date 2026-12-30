@@ -33,3 +33,4 @@ because results are inserted roughly in time order.
 - PostgreSQL must read each matching group in full, so a query for one instrument uses more
   CPU than with a B-tree. If Session 10 shows that this limits concurrent requests, a B-tree
   on `(laboratory_id, department_id, completed_at)` is the first alternative.
+  *Session 10 measured it: reading is not the limit ([ADR 0013](0013-daily-totals.md)).*

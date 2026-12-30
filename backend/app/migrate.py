@@ -57,6 +57,8 @@ def grant_api_role(connection: Connection, user: str, password: str) -> None:
             # No DELETE or TRUNCATE: nothing the API does should make records disappear.
             "GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA public TO {role}",
             "REVOKE INSERT, UPDATE ON alembic_version FROM {role}",
+            # Only the triggers on test_results write to the totals.
+            "REVOKE INSERT, UPDATE ON daily_tests, instrument_days FROM {role}",
         ):
             cursor.execute(
                 sql.SQL(statement).format(role=role, password=sql.Literal(hashed.decode()))

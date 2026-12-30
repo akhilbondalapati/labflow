@@ -28,22 +28,28 @@ erDiagram
     instruments |o--o{ detected_anomalies : concerns
 ```
 
+`daily_tests` and `instrument_days` are not in the picture. They are calculated from `test_results` and
+have no foreign keys of their own.
+
 | Group | Tables | Purpose |
 |---|---|---|
 | Reference | `laboratories`, `departments`, `instruments`, `reagent_batches`, `test_definitions`, `unit_conversions` | What exists |
 | Results | `samples`, `test_results` | What happened. These are the large tables |
+| Totals | `daily_tests`, `instrument_days` | Tests per day, and time in use per instrument and day |
 | Ingestion | `ingestion_runs`, `rejected_records` | Where data came from, and what was refused |
 | Analysis | `model_versions`, `detected_anomalies`, `forecast_runs`, `forecast_series`, `workload_forecasts` | What the models concluded |
 
-The specification suggests three more tables, which were left out on purpose:
+The specification suggests two more tables, which were left out on purpose:
 
 - **Processing events.** A test has exactly three times: arrival, start and completion. They
   are columns of `test_results`. A row per event would triple the row count, and measuring a
   duration would need a self-join.
 - **Data quality alerts.** Refused rows are in `rejected_records`. An unusual *rate* of them
   is an anomaly, stored in `detected_anomalies` with the category `rejection_rate`.
-- **Operational metrics.** These are precomputed totals. Session 10 will add them where
-  measurements show a need. The yearly query below is the first candidate.
+
+Its third suggestion, a table of operational metrics, became the two tables of totals. Triggers on
+`test_results` keep them up to date in the same transaction, and nothing else may write to them.
+[ADR 0013](adr/0013-daily-totals.md) explains why.
 
 ## Rules the database enforces
 
@@ -90,11 +96,11 @@ days where the query has filters. Measured on 2026-12-27 on an Apple M3 Pro, wit
   much history there is.
 - **`ix_test_results_sample`** finds the tests of a sample. PostgreSQL also needs it when a
   sample changes, to check the foreign key.
-- **`yearly_workload`** reads every row, so no index helps. It misses the 200 ms target and
-  needs precomputed totals.
+- **`yearly_workload`** reads every row, so no index helps. The API answers this question from
+  `daily_tests`, in about 15 ms.
 
-These are database times for single queries, not API latency. Session 10 will measure that
-under concurrent load, which may justify a larger index.
+These are database times for single queries. [PERFORMANCE.md](PERFORMANCE.md) has the latency of the
+API under load, and explains why it did not justify a larger index.
 
 ## Partitioning
 
@@ -111,7 +117,7 @@ missing migrations and sets up the API's role.
 | Role | Can | Used by |
 |---|---|---|
 | `labflow` | Everything | Migrations only |
-| `labflow_api` | Read, insert and update rows | The API |
+| `labflow_api` | Read, insert and update rows. Only read the totals | The API |
 
 The API cannot delete rows or change tables, so a flaw in it cannot erase the audit trail.
 

@@ -5,7 +5,7 @@ count, and a day without any is a true zero.
 """
 
 from collections import defaultdict
-from collections.abc import Collection, Iterator
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
@@ -15,7 +15,7 @@ import numpy as np
 from numpy.typing import NDArray
 from sqlalchemy import Connection, Date, cast, func, select
 
-from app.models import Sample, TestDefinition
+from app.models import DailyTests, Sample, TestDefinition
 from app.models import TestResult as Result
 from app.models.analysis import Measure
 
@@ -88,20 +88,16 @@ def last_complete_day(connection: Connection, since: datetime | None = None) -> 
     return last.date() if last.hour >= LAST_HOUR else last.date() - DAY
 
 
-def _places(row: Any) -> list[Series]:
-    """All series that a group of tests belongs to."""
-    laboratory, department, category = row.laboratory_id, row.department_id, row.category
-    found = [
-        Series(Measure.TESTS),
-        Series(Measure.TESTS, laboratory),
-        Series(Measure.TESTS, None, department),
-        Series(Measure.TESTS, laboratory, department),
-        Series(Measure.TESTS, None, None, None, category),
-        Series(Measure.TESTS, laboratory, None, None, category),
-    ]
-    if row.instrument_id is not None:  # a waiting test has none yet
-        found.append(Series(Measure.TESTS, laboratory, department, row.instrument_id))
-    return found
+# The columns that tell the series of a level apart.
+PLACES: dict[Level, tuple[str, ...]] = {
+    Level.TOTAL: (),
+    Level.LABORATORY: ("laboratory_id",),
+    Level.DEPARTMENT: ("department_id",),
+    Level.LABORATORY_DEPARTMENT: ("laboratory_id", "department_id"),
+    Level.TEST_CATEGORY: ("test_category",),
+    Level.LABORATORY_TEST_CATEGORY: ("laboratory_id", "test_category"),
+    Level.INSTRUMENT: ("laboratory_id", "department_id", "instrument_id"),
+}
 
 
 def _day_of(moment: Any) -> Any:
@@ -113,8 +109,9 @@ def load(
     first_day: date,
     last_day: date,
     measures: Collection[Measure] = tuple(Measure),
+    levels: Collection[Level] = tuple(Level),
 ) -> History:
-    """Count everything that arrived between two days, both included."""
+    """Count what arrived between two days, both included."""
     days = (last_day - first_day).days + 1
     since = datetime(first_day.year, first_day.month, first_day.day, tzinfo=UTC)
     period = (since, since + days * DAY)
@@ -122,51 +119,61 @@ def load(
     for measure in measures:
         counts[Series(measure)]  # exists even if nothing arrived
         count = _tests if measure is Measure.TESTS else _samples
-        for day, series, number in count(connection, *period):
+        for day, series, number in count(connection, *period, levels):
             counts[series][(day - first_day).days] += number
     return History(first_day, last_day, dict(counts))
 
 
-Counted = Iterator[tuple[date, Series, int]]
+Counted = Iterable[tuple[date, Series, int]]
 
 
-def _tests(connection: Connection, since: datetime, until: datetime) -> Counted:
-    places = (Result.laboratory_id, Result.department_id, Result.instrument_id)
-    query = (
-        select(
-            _day_of(Result.arrived_at),
-            *places,
-            TestDefinition.category.label("category"),
-            func.count().label("tests"),
+def _tests(
+    connection: Connection, since: datetime, until: datetime, levels: Collection[Level]
+) -> Counted:
+    columns: dict[str, Any] = {
+        "laboratory_id": DailyTests.laboratory_id,
+        "department_id": DailyTests.department_id,
+        "instrument_id": DailyTests.instrument_id,
+        "test_category": TestDefinition.category.label("test_category"),
+    }
+    for level in levels:
+        places = [columns[name] for name in PLACES[level]]
+        query = (
+            select(DailyTests.day, func.sum(DailyTests.arrived), *places)
+            .join(TestDefinition, TestDefinition.id == DailyTests.test_definition_id)
+            .where(DailyTests.day >= since.date(), DailyTests.day < until.date())
+            .where(DailyTests.arrived > 0)
+            .group_by(DailyTests.day, *places)
         )
-        .join(TestDefinition, TestDefinition.id == Result.test_definition_id)
-        .where(Result.arrived_at >= since, Result.arrived_at < until)
-        .group_by("day", *places, "category")
-    )
-    for row in connection.execute(query):
-        for series in _places(row):
-            yield row.day, series, row.tests
+        if level is Level.INSTRUMENT:  # A waiting test has none yet.
+            query = query.where(DailyTests.instrument_id.is_not(None))
+        for day, tests, *place in connection.execute(query):
+            named = dict(zip(PLACES[level], place, strict=True))
+            yield day, Series(Measure.TESTS, **named), tests
 
 
-def _samples(connection: Connection, since: datetime, until: datetime) -> Counted:
+def _samples(
+    connection: Connection, since: datetime, until: datetime, levels: Collection[Level]
+) -> Counted:
     """A sample may be tested in several departments. It counts once for each of them, and once
     for its laboratory, so the departments can add up to more than the laboratory."""
-    seen = (
-        select(
-            Result.sample_id,
-            _day_of(Result.arrived_at),
-            Result.laboratory_id,
-            Result.department_id,
+    if {Level.DEPARTMENT, Level.LABORATORY_DEPARTMENT}.intersection(levels):
+        seen = (
+            select(
+                Result.sample_id,
+                _day_of(Result.arrived_at),
+                Result.laboratory_id,
+                Result.department_id,
+            )
+            .where(Result.arrived_at >= since, Result.arrived_at < until)
+            .distinct()
+            .subquery()
         )
-        .where(Result.arrived_at >= since, Result.arrived_at < until)
-        .distinct()
-        .subquery()
-    )
-    place = (seen.c.day, seen.c.laboratory_id, seen.c.department_id)
-    by_department = select(*place, func.count()).group_by(*place)
-    for day, laboratory, department, samples in connection.execute(by_department):
-        yield day, Series(Measure.SAMPLES, None, department), samples
-        yield day, Series(Measure.SAMPLES, laboratory, department), samples
+        place = (seen.c.day, seen.c.laboratory_id, seen.c.department_id)
+        by_department = select(*place, func.count()).group_by(*place)
+        for day, laboratory, department, samples in connection.execute(by_department):
+            yield day, Series(Measure.SAMPLES, None, department), samples
+            yield day, Series(Measure.SAMPLES, laboratory, department), samples
     by_laboratory = (
         select(_day_of(Sample.arrived_at), Sample.laboratory_id, func.count())
         .where(Sample.arrived_at >= since, Sample.arrived_at < until)

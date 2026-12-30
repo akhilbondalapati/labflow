@@ -4,11 +4,11 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 
 ## Current state
 
-- **Finished:** Sessions 1 to 9: foundation, data generator, database schema, ingestion with
+- **Finished:** Sessions 1 to 10: foundation, data generator, database schema, ingestion with
   validation, bulk loading and benchmarks, analytics API, statistical anomaly detection
-  and its evaluation, workload forecasting
-- **Next:** Session 10, API performance, [issue 8](https://github.com/akhilbondalapati/labflow/issues/8). Not started, needs Akhil's go-ahead.
-- **Branch:** `feat/forecasting`, with a pull request into `main`. Start Session 10
+  and its evaluation, workload forecasting, API performance
+- **Next:** Session 11, product interface, [issue 9](https://github.com/akhilbondalapati/labflow/issues/9). Not started, needs Akhil's go-ahead.
+- **Branch:** `perf/api-latency`, with a pull request into `main`. Start Session 11
   from `main` once it is merged.
 
 ## Roadmap
@@ -24,21 +24,22 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 | 7 | Statistical anomaly detection | [6](https://github.com/akhilbondalapati/labflow/issues/6) | Done |
 | 8 | Isolation Forest and evaluation | [6](https://github.com/akhilbondalapati/labflow/issues/6) | Done |
 | 9 | Workload forecasting | [7](https://github.com/akhilbondalapati/labflow/issues/7) | Done |
-| 10 | API performance | [8](https://github.com/akhilbondalapati/labflow/issues/8) | Next |
-| 11-12 | Product interface | [9](https://github.com/akhilbondalapati/labflow/issues/9) | |
+| 10 | API performance | [8](https://github.com/akhilbondalapati/labflow/issues/8) | Done |
+| 11-12 | Product interface | [9](https://github.com/akhilbondalapati/labflow/issues/9) | Next |
 | 13 | Large-scale benchmarks | [10](https://github.com/akhilbondalapati/labflow/issues/10) | |
 | 14 | End-to-end tests, accessibility, security | [11](https://github.com/akhilbondalapati/labflow/issues/11) | |
 | 15 | Portfolio documentation | [12](https://github.com/akhilbondalapati/labflow/issues/12) | |
 
 ## Performance targets
 
-Measured locally on an Apple M3 Pro. [INGESTION.md](docs/INGESTION.md#speed) has the method.
+Measured locally on an Apple M3 Pro. [INGESTION.md](docs/INGESTION.md#speed) and
+[PERFORMANCE.md](docs/PERFORMANCE.md#method) have the methods.
 
 | Metric | Target | Measured |
 |---|---|---|
 | Records processed | 100,000+ | 1,047,403 |
-| Ingestion throughput | 1,000+ records/s | 18,396 records/s over a million records |
-| Analytical API P95 latency | < 200 ms | |
+| Ingestion throughput | 1,000+ records/s | 13,857 records/s over a million records |
+| Analytical API P95 latency | < 200 ms | 84 ms at the slowest endpoint, for a month with 10 clients. **Missed for a full year:** 254 ms with one client, [more](docs/PERFORMANCE.md) |
 | Anomaly detection F1 | ≥ 0.90 | **Missed:** 0.79 (0.74 to 0.82), see [why](docs/ANOMALY_DETECTION.md#why-not-090) |
 | Seven-day forecast MAPE | < 15% | 5.4% (5.2 to 5.7) for all samples per day, [more](docs/FORECASTING.md#results) |
 | Backend test coverage | ≥ 85% | 99% of the backend so far |
@@ -49,7 +50,8 @@ Recorded decisions are in [docs/adr](docs/adr): one service and one database, sy
 database access, TypeScript 6 with ESLint, a separate simulator project, guarded duplicate
 columns, a BRIN index for time ranges, a catalog that records cannot extend, COPY with
 resumable runs, metrics calculated on request, one statistical test for each kind of
-anomaly, no Isolation Forest, and one simple forecast for every place.
+anomaly, no Isolation Forest, one simple forecast for every place, and totals per day kept by
+triggers.
 
 Additions to the specification:
 
@@ -65,10 +67,8 @@ Proposals for later sessions, not decided yet:
   out because nothing creates such jobs yet.
 - **Session 13:** `benchmarks/ingestion_benchmark.py` measures 10,000, 100,000 and a million
   records. What is missing from issue 10 is 500,000 and the charts.
-- **Session 10:** full-year questions are slow. On a million results, one request at a time, the
-  overview took about 1.1 s and turnaround times 1.8 s, against 13 to 140 ms for 30 days.
-  Precomputed daily counts would help throughput and data quality. Exact percentiles need the
-  rows, so try reading fewer of them first (three percentile pairs are sorted per request).
+- **Answers about a full year** take 0.25 s for the overview and turnaround times, and over a second
+  with ten clients. If the dashboard offers years, remember answers until the next ingestion.
 - **Sessions 11-12:** the overview does not contain the forecast. It is at `/forecasts`, with the past
   four weeks in the same shape for the chart. Active alerts are at `/anomalies?active=true`.
 - **Detectors:** the workload detector could compare itself with a z-score, which raised fewer false
@@ -99,6 +99,25 @@ Proposals for later sessions, not decided yet:
   only a few records. A live backlog display will need a cutoff during the day.
 
 ## Session log
+
+### Session 10, 2026-12-30
+
+Added a load test for the API (`make benchmark-api`), committed with its first results before anything
+was changed. With ten clients asking about a month, the slowest P95 fell from 377 to 84 ms, and the API
+answers 363 instead of 99 requests per second.
+
+Decided here (ADR 0013): tests per day and time in use come from two tables that triggers maintain
+(migration 0007). Percentiles stay exact. PostgreSQL packs the durations and NumPy does the rest. No
+index was added, because reading the rows was never the slow part.
+
+The price is ingestion, which fell from 18,396 to 13,857 records per second.
+
+Found on the way: the same question about utilization could get two answers that differed in the last
+digit, because floats were added up in no fixed order. 331 answers were compared between the old and
+the new code.
+
+21 bugs were planted one at a time. The tests caught 15. Two more needed new tests, one was only tried against
+the wrong tests at first, and the other three only cost speed.
 
 ### Session 9, 2026-12-29
 

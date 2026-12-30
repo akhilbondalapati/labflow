@@ -78,8 +78,8 @@ def _info(run: Row[Any]) -> ForecastRunInfo:
     )
 
 
-def _wanted(query: ForecastQuery, chosen: dict[ForecastGroupBy, Any]) -> list[Any]:
-    """Conditions for the series of one level. Other levels would count the same tests again."""
+def _wanted(query: ForecastQuery, chosen: dict[ForecastGroupBy, Any]) -> tuple[Level, list[Any]]:
+    """One level and conditions for its series. Others would count the same tests again."""
     used = {key for key, value in chosen.items() if value is not None or key == query.group_by}
     # An instrument belongs to one laboratory and department, which its series names as well.
     place = {ForecastGroupBy.LABORATORY, ForecastGroupBy.DEPARTMENT}
@@ -104,7 +104,7 @@ def _wanted(query: ForecastQuery, chosen: dict[ForecastGroupBy, Any]) -> list[An
             conditions.append(column.is_not(None))
         elif not (by_instrument and key in place):
             conditions.append(column.is_(None))
-    return conditions
+    return Level(level), conditions
 
 
 def _check_place(connection: Connection, chosen: dict[ForecastGroupBy, Any]) -> None:
@@ -134,7 +134,7 @@ def get_forecasts(connection: Database, query: Annotated[ForecastQuery, Query()]
         ForecastGroupBy.INSTRUMENT: instrument_id(connection, query.instrument),
         ForecastGroupBy.TEST_CATEGORY: query.test_category,
     }
-    conditions = _wanted(query, chosen)
+    level, conditions = _wanted(query, chosen)
     _check_place(connection, chosen)
     run = _latest_run(connection)
     if run is None:
@@ -159,9 +159,8 @@ def get_forecasts(connection: Database, query: Annotated[ForecastQuery, Query()]
     ):
         days[day.series_id].append(day)
 
-    history = _what_happened(
-        connection, query.measure, run.trained_to, [d for found in days.values() for d in found]
-    )
+    everything = [day for found in days.values() for day in found]
+    history = _what_happened(connection, query.measure, level, run.trained_to, everything)
     series = [_item(row, days[row.id], history, run.trained_to, query) for row in rows]
     if not series and query.group_by is None:
         # A known place that never had any work, such as a new instrument.
@@ -175,7 +174,11 @@ def get_forecasts(connection: Database, query: Annotated[ForecastQuery, Query()]
 
 
 def _what_happened(
-    connection: Connection, measure: Measure, trained_to: date, days: list[Row[Any]]
+    connection: Connection,
+    measure: Measure,
+    level: Level,
+    trained_to: date,
+    days: list[Row[Any]],
 ) -> History | None:
     """Counted now, not when the forecast was made, so that files which came later are included."""
     if not days:
@@ -183,7 +186,7 @@ def _what_happened(
     first = min(day.target_date for day in days)
     last = last_complete_day(connection, since=midnight(trained_to)) or trained_to
     last = min(max(last, trained_to), trained_to + timedelta(days=HORIZON))
-    return load(connection, first, last, (measure,))
+    return load(connection, first, last, (measure,), (level,))
 
 
 def _item(

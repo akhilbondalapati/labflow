@@ -45,8 +45,10 @@ rows but never delete them. [INGESTION.md](INGESTION.md) describes the steps and
 
 ## Analytics
 
-[analytics.py](../backend/app/analytics.py) calculates every metric from stored results when it is
-asked for ([ADR 0009](adr/0009-metrics-on-request.md)). The routes in
+[analytics.py](../backend/app/analytics.py) calculates every metric when it is asked for
+([ADR 0009](adr/0009-metrics-on-request.md)). Counts per day and time in use come from totals that
+triggers keep up to date ([ADR 0013](adr/0013-daily-totals.md)), and everything else from the results
+themselves. [PERFORMANCE.md](PERFORMANCE.md) has the response times. The routes in
 [api/](../backend/app/api) check the parameters and never contain SQL for metrics.
 [API.md](API.md) defines the metrics and explains how the frontend's types are generated.
 

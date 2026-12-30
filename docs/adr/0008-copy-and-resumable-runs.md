@@ -25,6 +25,9 @@ ingestion first closes runs that are still marked `running`.
 | Batched inserts | 10,676 |
 | COPY | 19,232 |
 
+*These are the numbers of that day. The triggers of [ADR 0013](0013-daily-totals.md) made every way
+slower, and single inserts most of all. [INGESTION.md](../INGESTION.md#speed) has the current ones.*
+
 **No staging table for new rows.** Passing everything through staging, with `INSERT ... ON
 CONFLICT DO UPDATE`, was tried on 100,000 rows. It took 5.5 and 5.8 s, against 5.1 and 4.9 s
 for direct `COPY`. It would also hide mistakes: a conflict that Python failed to resolve would

@@ -11,6 +11,14 @@ def build_engine(settings: Settings) -> Engine:
     Every wait is bounded (pool checkout, connect, statement), so a slow or unreachable
     database produces an error instead of exhausting the API's worker threads.
     """
+    options = {
+        "statement_timeout": settings.db_statement_timeout_ms,
+        "timezone": "UTC",
+        # Starting parallel workers takes longer than reading a month. With a higher price than
+        # the default of 1,000, PostgreSQL uses them only for long periods. Under load, this
+        # allows about 14% more requests (docs/PERFORMANCE.md).
+        "parallel_setup_cost": 10_000,
+    }
     return create_engine(
         str(settings.database_url),
         pool_size=settings.db_pool_size,
@@ -20,6 +28,6 @@ def build_engine(settings: Settings) -> Engine:
         connect_args={
             "connect_timeout": settings.db_connect_timeout_s,
             "application_name": "labflow-api",
-            "options": f"-c statement_timeout={settings.db_statement_timeout_ms} -c timezone=UTC",
+            "options": " ".join(f"-c {name}={value}" for name, value in options.items()),
         },
     )
