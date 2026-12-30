@@ -1,6 +1,7 @@
 # ADR 0010: One statistical test for each kind of anomaly
 
-Status: accepted, 2026-12-28. Session 8 compares it with Isolation Forest.
+Status: accepted, 2026-12-28. [ADR 0011](0011-no-isolation-forest.md) has the comparison
+with Isolation Forest.
 
 ## Context
 
@@ -34,6 +35,6 @@ everywhere. Alerts are calculated from all stored data each time and matched wit
   missing signal, which none of the others describes well.
 - An alert is only as good as its window. In a department with 20 samples a day, a short problem
   leaves too few tests to be sure, whatever the method.
-- A moving average is not used yet. Session 8 includes it in the comparison.
+- A moving average is not used. The evaluation includes one, and it is worse.
 - If a level changes for good, the alert stays open until the baseline has followed, which takes
   about two weeks.

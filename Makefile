@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down watch logs dev-api dev-web migrate data data-million ingest detect types benchmark-indexes benchmark-ingestion check lint test test-unit build
+.PHONY: help setup up down watch logs dev-api dev-web migrate data data-million ingest detect types benchmark-indexes benchmark-ingestion benchmark-anomalies check lint test test-unit build
 
 help: ## Show this help
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
@@ -61,6 +61,11 @@ benchmark-ingestion: data-million ## Time ingestion by method, batch size and fi
 	docker compose up --detach --wait db
 	cd backend && PYTHONPATH=.:../benchmarks uv run --env-file ../.env python ../benchmarks/ingestion_benchmark.py \
 		../data/million/source/records.csv --out ../benchmarks/results/ingestion_benchmark.json
+
+benchmark-anomalies: ## Score anomaly detection on ten datasets with a known answer (about 2 minutes)
+	docker compose up --detach --wait db
+	cd backend && OMP_NUM_THREADS=1 PYTHONPATH=.:../benchmarks uv run --env-file ../.env python \
+		../benchmarks/anomaly_benchmark.py --out ../benchmarks/results/anomaly_evaluation.json
 
 check: lint test build ## Run everything CI runs, except the container job
 

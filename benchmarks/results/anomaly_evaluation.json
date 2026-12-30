@@ -1,0 +1,2209 @@
+{
+  "date": "2026-12-29",
+  "seeds": [
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110
+  ],
+  "rules": "docs/ANOMALY_DETECTION.md",
+  "days": {
+    "fit": [
+      1,
+      60
+    ],
+    "choose": [
+      61,
+      120
+    ],
+    "score": [
+      121,
+      180
+    ]
+  },
+  "smallest_anomaly": 10,
+  "detector_version": "1-c1803790",
+  "scikit_learn": "1.10.0",
+  "limit": {
+    "at_least_10_records": {
+      "findable_of": [
+        175,
+        245
+      ],
+      "recall": 0.714,
+      "f1_without_false_alarms": 0.833
+    },
+    "all_sizes": {
+      "findable_of": [
+        221,
+        328
+      ],
+      "recall": 0.674,
+      "f1_without_false_alarms": 0.805
+    }
+  },
+  "methods": {
+    "as_shipped": {
+      "at_least_10_records": {
+        "precision": 0.874,
+        "recall": 0.714,
+        "f1": 0.786,
+        "precision_if_repeats_were_false": 0.815,
+        "alerts_correct_false_repeated": [
+          194,
+          28,
+          16
+        ],
+        "anomalies_found_of": [
+          175,
+          245
+        ],
+        "f1_interval": [
+          0.744,
+          0.825
+        ]
+      },
+      "all_sizes": {
+        "precision": 0.891,
+        "recall": 0.637,
+        "f1": 0.743,
+        "precision_if_repeats_were_false": 0.838,
+        "alerts_correct_false_repeated": [
+          228,
+          28,
+          16
+        ],
+        "anomalies_found_of": [
+          209,
+          328
+        ],
+        "f1_interval": [
+          0.709,
+          0.776
+        ]
+      },
+      "f1_by_dataset": [
+        0.821,
+        0.678,
+        0.822,
+        0.875,
+        0.837,
+        0.851,
+        0.746,
+        0.738,
+        0.654,
+        0.791
+      ],
+      "false_positive_rate": 0.000507,
+      "false_alerts_per_laboratory_and_week": 0.109,
+      "median_delay_hours": 4.9,
+      "mean_pr_auc": 0.37,
+      "by_kind": {
+        "error_burst": {
+          "found_of": [
+            20,
+            29
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            24,
+            60
+          ],
+          "median_delay_hours": 3.2
+        },
+        "instrument_outage": {
+          "found_of": [
+            32,
+            34
+          ],
+          "findable_with_hindsight": 34,
+          "found_of_all_sizes": [
+            33,
+            46
+          ],
+          "median_delay_hours": 2.0
+        },
+        "measurement_drift": {
+          "found_of": [
+            19,
+            20
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            19,
+            20
+          ],
+          "median_delay_hours": 81.3
+        },
+        "performance_degradation": {
+          "found_of": [
+            19,
+            20
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            19,
+            20
+          ],
+          "median_delay_hours": 109.4
+        },
+        "processing_slowdown": {
+          "found_of": [
+            29,
+            29
+          ],
+          "findable_with_hindsight": 29,
+          "found_of_all_sizes": [
+            58,
+            60
+          ],
+          "median_delay_hours": 1.5
+        },
+        "reagent_shift": {
+          "found_of": [
+            13,
+            13
+          ],
+          "findable_with_hindsight": 13,
+          "found_of_all_sizes": [
+            13,
+            13
+          ],
+          "median_delay_hours": 12.0
+        },
+        "rejection_surge": {
+          "found_of": [
+            21,
+            42
+          ],
+          "findable_with_hindsight": 19,
+          "found_of_all_sizes": [
+            21,
+            49
+          ],
+          "median_delay_hours": 6.5
+        },
+        "workload_spike": {
+          "found_of": [
+            22,
+            58
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            22,
+            60
+          ],
+          "median_delay_hours": 4.7
+        }
+      },
+      "by_category": {
+        "workload": {
+          "threshold": 4.0,
+          "correct_false_repeated": [
+            22,
+            8,
+            0
+          ],
+          "false_positive_rate": 0.000721,
+          "pr_auc": 0.21
+        },
+        "queue_length": {
+          "threshold": 20.0,
+          "correct_false_repeated": [
+            15,
+            5,
+            1
+          ],
+          "false_positive_rate": 9.6e-05,
+          "pr_auc": 0.048
+        },
+        "turnaround_time": {
+          "threshold": 4.5,
+          "correct_false_repeated": [
+            29,
+            0,
+            0
+          ],
+          "false_positive_rate": 2.3e-05,
+          "pr_auc": 0.7
+        },
+        "performance_degradation": {
+          "threshold": 4.0,
+          "correct_false_repeated": [
+            19,
+            0,
+            1
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.635
+        },
+        "failure_rate": {
+          "threshold": 4.0,
+          "correct_false_repeated": [
+            24,
+            4,
+            1
+          ],
+          "false_positive_rate": 0.000379,
+          "pr_auc": 0.09
+        },
+        "rejection_rate": {
+          "threshold": 4.0,
+          "correct_false_repeated": [
+            21,
+            1,
+            0
+          ],
+          "false_positive_rate": 0.000611,
+          "pr_auc": 0.316
+        },
+        "measurement_shift": {
+          "threshold": 4.5,
+          "correct_false_repeated": [
+            32,
+            10,
+            13
+          ],
+          "false_positive_rate": 0.001651,
+          "pr_auc": 0.332
+        },
+        "instrument_outage": {
+          "threshold": 3.0,
+          "correct_false_repeated": [
+            32,
+            0,
+            0
+          ],
+          "false_positive_rate": 2.6e-05,
+          "pr_auc": 0.633
+        }
+      }
+    },
+    "statistical": {
+      "at_least_10_records": {
+        "precision": 0.927,
+        "recall": 0.706,
+        "f1": 0.802,
+        "precision_if_repeats_were_false": 0.889,
+        "alerts_correct_false_repeated": [
+          177,
+          14,
+          8
+        ],
+        "anomalies_found_of": [
+          173,
+          245
+        ],
+        "f1_interval": [
+          0.766,
+          0.837
+        ]
+      },
+      "all_sizes": {
+        "precision": 0.936,
+        "recall": 0.616,
+        "f1": 0.743,
+        "precision_if_repeats_were_false": 0.904,
+        "alerts_correct_false_repeated": [
+          206,
+          14,
+          8
+        ],
+        "anomalies_found_of": [
+          202,
+          328
+        ],
+        "f1_interval": [
+          0.709,
+          0.777
+        ]
+      },
+      "f1_by_dataset": [
+        0.826,
+        0.765,
+        0.811,
+        0.903,
+        0.81,
+        0.851,
+        0.711,
+        0.793,
+        0.703,
+        0.803
+      ],
+      "false_positive_rate": 0.000187,
+      "false_alerts_per_laboratory_and_week": 0.054,
+      "median_delay_hours": 4.6,
+      "mean_pr_auc": 0.37,
+      "by_kind": {
+        "error_burst": {
+          "found_of": [
+            20,
+            29
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            24,
+            60
+          ],
+          "median_delay_hours": 3.2
+        },
+        "instrument_outage": {
+          "found_of": [
+            33,
+            34
+          ],
+          "findable_with_hindsight": 34,
+          "found_of_all_sizes": [
+            36,
+            46
+          ],
+          "median_delay_hours": 1.9
+        },
+        "measurement_drift": {
+          "found_of": [
+            17,
+            20
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            17,
+            20
+          ],
+          "median_delay_hours": 99.2
+        },
+        "performance_degradation": {
+          "found_of": [
+            20,
+            20
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            20,
+            20
+          ],
+          "median_delay_hours": 83.9
+        },
+        "processing_slowdown": {
+          "found_of": [
+            29,
+            29
+          ],
+          "findable_with_hindsight": 29,
+          "found_of_all_sizes": [
+            51,
+            60
+          ],
+          "median_delay_hours": 2.2
+        },
+        "reagent_shift": {
+          "found_of": [
+            11,
+            13
+          ],
+          "findable_with_hindsight": 13,
+          "found_of_all_sizes": [
+            11,
+            13
+          ],
+          "median_delay_hours": 11.0
+        },
+        "rejection_surge": {
+          "found_of": [
+            21,
+            42
+          ],
+          "findable_with_hindsight": 19,
+          "found_of_all_sizes": [
+            21,
+            49
+          ],
+          "median_delay_hours": 6.5
+        },
+        "workload_spike": {
+          "found_of": [
+            22,
+            58
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            22,
+            60
+          ],
+          "median_delay_hours": 4.7
+        }
+      },
+      "by_category": {
+        "workload": {
+          "threshold": 4,
+          "correct_false_repeated": [
+            22,
+            8,
+            0
+          ],
+          "false_positive_rate": 0.000721,
+          "pr_auc": 0.21
+        },
+        "queue_length": {
+          "threshold": null,
+          "correct_false_repeated": [
+            0,
+            0,
+            0
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.048
+        },
+        "turnaround_time": {
+          "threshold": 8,
+          "correct_false_repeated": [
+            29,
+            0,
+            0
+          ],
+          "false_positive_rate": 1.5e-05,
+          "pr_auc": 0.7
+        },
+        "performance_degradation": {
+          "threshold": 2.5,
+          "correct_false_repeated": [
+            20,
+            0,
+            2
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.635
+        },
+        "failure_rate": {
+          "threshold": 4,
+          "correct_false_repeated": [
+            24,
+            4,
+            1
+          ],
+          "false_positive_rate": 0.000379,
+          "pr_auc": 0.09
+        },
+        "rejection_rate": {
+          "threshold": 4,
+          "correct_false_repeated": [
+            21,
+            1,
+            0
+          ],
+          "false_positive_rate": 0.000611,
+          "pr_auc": 0.316
+        },
+        "measurement_shift": {
+          "threshold": 7,
+          "correct_false_repeated": [
+            28,
+            1,
+            5
+          ],
+          "false_positive_rate": 0.000145,
+          "pr_auc": 0.332
+        },
+        "instrument_outage": {
+          "threshold": 2.5,
+          "correct_false_repeated": [
+            33,
+            0,
+            0
+          ],
+          "false_positive_rate": 2.6e-05,
+          "pr_auc": 0.633
+        }
+      },
+      "f1_minus_as_shipped_interval": [
+        -0.006,
+        0.037
+      ]
+    },
+    "z_score": {
+      "at_least_10_records": {
+        "precision": 0.878,
+        "recall": 0.367,
+        "f1": 0.518,
+        "precision_if_repeats_were_false": 0.821,
+        "alerts_correct_false_repeated": [
+          101,
+          14,
+          8
+        ],
+        "anomalies_found_of": [
+          90,
+          245
+        ],
+        "f1_interval": [
+          0.47,
+          0.562
+        ]
+      },
+      "all_sizes": {
+        "precision": 0.898,
+        "recall": 0.341,
+        "f1": 0.495,
+        "precision_if_repeats_were_false": 0.848,
+        "alerts_correct_false_repeated": [
+          123,
+          14,
+          8
+        ],
+        "anomalies_found_of": [
+          112,
+          328
+        ],
+        "f1_interval": [
+          0.448,
+          0.535
+        ]
+      },
+      "f1_by_dataset": [
+        0.517,
+        0.535,
+        0.469,
+        0.541,
+        0.514,
+        0.618,
+        0.634,
+        0.486,
+        0.364,
+        0.457
+      ],
+      "false_positive_rate": 4.8e-05,
+      "false_alerts_per_laboratory_and_week": 0.054,
+      "median_delay_hours": 7.9,
+      "mean_pr_auc": 0.227,
+      "by_kind": {
+        "error_burst": {
+          "found_of": [
+            0,
+            29
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            0,
+            60
+          ],
+          "median_delay_hours": null
+        },
+        "instrument_outage": {
+          "found_of": [
+            2,
+            34
+          ],
+          "findable_with_hindsight": 34,
+          "found_of_all_sizes": [
+            2,
+            46
+          ],
+          "median_delay_hours": 4.5
+        },
+        "measurement_drift": {
+          "found_of": [
+            16,
+            20
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            16,
+            20
+          ],
+          "median_delay_hours": 131.0
+        },
+        "performance_degradation": {
+          "found_of": [
+            16,
+            20
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            16,
+            20
+          ],
+          "median_delay_hours": 100.1
+        },
+        "processing_slowdown": {
+          "found_of": [
+            25,
+            29
+          ],
+          "findable_with_hindsight": 29,
+          "found_of_all_sizes": [
+            47,
+            60
+          ],
+          "median_delay_hours": 2.3
+        },
+        "reagent_shift": {
+          "found_of": [
+            10,
+            13
+          ],
+          "findable_with_hindsight": 13,
+          "found_of_all_sizes": [
+            10,
+            13
+          ],
+          "median_delay_hours": 34.5
+        },
+        "rejection_surge": {
+          "found_of": [
+            0,
+            42
+          ],
+          "findable_with_hindsight": 19,
+          "found_of_all_sizes": [
+            0,
+            49
+          ],
+          "median_delay_hours": null
+        },
+        "workload_spike": {
+          "found_of": [
+            21,
+            58
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            21,
+            60
+          ],
+          "median_delay_hours": 5.5
+        }
+      },
+      "by_category": {
+        "workload": {
+          "threshold": 6,
+          "correct_false_repeated": [
+            17,
+            1,
+            0
+          ],
+          "false_positive_rate": 3.5e-05,
+          "pr_auc": 0.176
+        },
+        "queue_length": {
+          "threshold": 25,
+          "correct_false_repeated": [
+            17,
+            5,
+            0
+          ],
+          "false_positive_rate": 0.000102,
+          "pr_auc": 0.046
+        },
+        "turnaround_time": {
+          "threshold": 15,
+          "correct_false_repeated": [
+            25,
+            6,
+            0
+          ],
+          "false_positive_rate": 3.8e-05,
+          "pr_auc": 0.638
+        },
+        "performance_degradation": {
+          "threshold": 7,
+          "correct_false_repeated": [
+            16,
+            2,
+            0
+          ],
+          "false_positive_rate": 0.000212,
+          "pr_auc": 0.569
+        },
+        "failure_rate": {
+          "threshold": null,
+          "correct_false_repeated": [
+            0,
+            0,
+            0
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.035
+        },
+        "rejection_rate": {
+          "threshold": null,
+          "correct_false_repeated": [
+            0,
+            0,
+            0
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.05
+        },
+        "measurement_shift": {
+          "threshold": 8,
+          "correct_false_repeated": [
+            26,
+            0,
+            8
+          ],
+          "false_positive_rate": 1e-05,
+          "pr_auc": 0.285
+        },
+        "instrument_outage": {
+          "threshold": null,
+          "correct_false_repeated": [
+            0,
+            0,
+            0
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.016
+        }
+      },
+      "f1_minus_as_shipped_interval": [
+        -0.311,
+        -0.218
+      ]
+    },
+    "mad": {
+      "at_least_10_records": {
+        "precision": 0.699,
+        "recall": 0.4,
+        "f1": 0.509,
+        "precision_if_repeats_were_false": 0.671,
+        "alerts_correct_false_repeated": [
+          114,
+          49,
+          7
+        ],
+        "anomalies_found_of": [
+          98,
+          245
+        ],
+        "f1_interval": [
+          0.459,
+          0.553
+        ]
+      },
+      "all_sizes": {
+        "precision": 0.739,
+        "recall": 0.372,
+        "f1": 0.495,
+        "precision_if_repeats_were_false": 0.713,
+        "alerts_correct_false_repeated": [
+          139,
+          49,
+          7
+        ],
+        "anomalies_found_of": [
+          122,
+          328
+        ],
+        "f1_interval": [
+          0.444,
+          0.537
+        ]
+      },
+      "f1_by_dataset": [
+        0.535,
+        0.55,
+        0.49,
+        0.613,
+        0.504,
+        0.564,
+        0.574,
+        0.476,
+        0.35,
+        0.409
+      ],
+      "false_positive_rate": 0.000186,
+      "false_alerts_per_laboratory_and_week": 0.191,
+      "median_delay_hours": 7.5,
+      "mean_pr_auc": 0.218,
+      "by_kind": {
+        "error_burst": {
+          "found_of": [
+            0,
+            29
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            0,
+            60
+          ],
+          "median_delay_hours": null
+        },
+        "instrument_outage": {
+          "found_of": [
+            4,
+            34
+          ],
+          "findable_with_hindsight": 34,
+          "found_of_all_sizes": [
+            4,
+            46
+          ],
+          "median_delay_hours": 5.3
+        },
+        "measurement_drift": {
+          "found_of": [
+            17,
+            20
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            17,
+            20
+          ],
+          "median_delay_hours": 121.5
+        },
+        "performance_degradation": {
+          "found_of": [
+            19,
+            20
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            19,
+            20
+          ],
+          "median_delay_hours": 89.8
+        },
+        "processing_slowdown": {
+          "found_of": [
+            25,
+            29
+          ],
+          "findable_with_hindsight": 29,
+          "found_of_all_sizes": [
+            49,
+            60
+          ],
+          "median_delay_hours": 2.4
+        },
+        "reagent_shift": {
+          "found_of": [
+            10,
+            13
+          ],
+          "findable_with_hindsight": 13,
+          "found_of_all_sizes": [
+            10,
+            13
+          ],
+          "median_delay_hours": 41.5
+        },
+        "rejection_surge": {
+          "found_of": [
+            0,
+            42
+          ],
+          "findable_with_hindsight": 19,
+          "found_of_all_sizes": [
+            0,
+            49
+          ],
+          "median_delay_hours": null
+        },
+        "workload_spike": {
+          "found_of": [
+            23,
+            58
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            23,
+            60
+          ],
+          "median_delay_hours": 4.3
+        }
+      },
+      "by_category": {
+        "workload": {
+          "threshold": 8,
+          "correct_false_repeated": [
+            19,
+            2,
+            0
+          ],
+          "false_positive_rate": 3.5e-05,
+          "pr_auc": 0.15
+        },
+        "queue_length": {
+          "threshold": 25,
+          "correct_false_repeated": [
+            24,
+            31,
+            1
+          ],
+          "false_positive_rate": 0.000609,
+          "pr_auc": 0.047
+        },
+        "turnaround_time": {
+          "threshold": 20,
+          "correct_false_repeated": [
+            25,
+            9,
+            1
+          ],
+          "false_positive_rate": 7e-05,
+          "pr_auc": 0.542
+        },
+        "performance_degradation": {
+          "threshold": 7,
+          "correct_false_repeated": [
+            19,
+            7,
+            1
+          ],
+          "false_positive_rate": 0.000766,
+          "pr_auc": 0.599
+        },
+        "failure_rate": {
+          "threshold": null,
+          "correct_false_repeated": [
+            0,
+            0,
+            0
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.042
+        },
+        "rejection_rate": {
+          "threshold": null,
+          "correct_false_repeated": [
+            0,
+            0,
+            0
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.031
+        },
+        "measurement_shift": {
+          "threshold": 10,
+          "correct_false_repeated": [
+            27,
+            0,
+            4
+          ],
+          "false_positive_rate": 0.0001,
+          "pr_auc": 0.323
+        },
+        "instrument_outage": {
+          "threshold": null,
+          "correct_false_repeated": [
+            0,
+            0,
+            0
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.009
+        }
+      },
+      "f1_minus_as_shipped_interval": [
+        -0.316,
+        -0.235
+      ]
+    },
+    "iqr": {
+      "at_least_10_records": {
+        "precision": 0.729,
+        "recall": 0.404,
+        "f1": 0.52,
+        "precision_if_repeats_were_false": 0.702,
+        "alerts_correct_false_repeated": [
+          113,
+          42,
+          6
+        ],
+        "anomalies_found_of": [
+          99,
+          245
+        ],
+        "f1_interval": [
+          0.473,
+          0.561
+        ]
+      },
+      "all_sizes": {
+        "precision": 0.768,
+        "recall": 0.378,
+        "f1": 0.507,
+        "precision_if_repeats_were_false": 0.743,
+        "alerts_correct_false_repeated": [
+          139,
+          42,
+          6
+        ],
+        "anomalies_found_of": [
+          124,
+          328
+        ],
+        "f1_interval": [
+          0.46,
+          0.545
+        ]
+      },
+      "f1_by_dataset": [
+        0.535,
+        0.566,
+        0.503,
+        0.637,
+        0.474,
+        0.564,
+        0.558,
+        0.517,
+        0.377,
+        0.446
+      ],
+      "false_positive_rate": 0.000166,
+      "false_alerts_per_laboratory_and_week": 0.163,
+      "median_delay_hours": 7.0,
+      "mean_pr_auc": 0.218,
+      "by_kind": {
+        "error_burst": {
+          "found_of": [
+            0,
+            29
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            0,
+            60
+          ],
+          "median_delay_hours": null
+        },
+        "instrument_outage": {
+          "found_of": [
+            4,
+            34
+          ],
+          "findable_with_hindsight": 34,
+          "found_of_all_sizes": [
+            4,
+            46
+          ],
+          "median_delay_hours": 5.3
+        },
+        "measurement_drift": {
+          "found_of": [
+            16,
+            20
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            16,
+            20
+          ],
+          "median_delay_hours": 116.4
+        },
+        "performance_degradation": {
+          "found_of": [
+            20,
+            20
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            20,
+            20
+          ],
+          "median_delay_hours": 87.3
+        },
+        "processing_slowdown": {
+          "found_of": [
+            26,
+            29
+          ],
+          "findable_with_hindsight": 29,
+          "found_of_all_sizes": [
+            51,
+            60
+          ],
+          "median_delay_hours": 2.6
+        },
+        "reagent_shift": {
+          "found_of": [
+            10,
+            13
+          ],
+          "findable_with_hindsight": 13,
+          "found_of_all_sizes": [
+            10,
+            13
+          ],
+          "median_delay_hours": 31.5
+        },
+        "rejection_surge": {
+          "found_of": [
+            0,
+            42
+          ],
+          "findable_with_hindsight": 19,
+          "found_of_all_sizes": [
+            0,
+            49
+          ],
+          "median_delay_hours": null
+        },
+        "workload_spike": {
+          "found_of": [
+            23,
+            58
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            23,
+            60
+          ],
+          "median_delay_hours": 5.1
+        }
+      },
+      "by_category": {
+        "workload": {
+          "threshold": 6,
+          "correct_false_repeated": [
+            20,
+            8,
+            0
+          ],
+          "false_positive_rate": 0.000145,
+          "pr_auc": 0.154
+        },
+        "queue_length": {
+          "threshold": 25,
+          "correct_false_repeated": [
+            21,
+            19,
+            1
+          ],
+          "false_positive_rate": 0.000374,
+          "pr_auc": 0.048
+        },
+        "turnaround_time": {
+          "threshold": 20,
+          "correct_false_repeated": [
+            26,
+            7,
+            1
+          ],
+          "false_positive_rate": 5.8e-05,
+          "pr_auc": 0.56
+        },
+        "performance_degradation": {
+          "threshold": 6,
+          "correct_false_repeated": [
+            20,
+            8,
+            1
+          ],
+          "false_positive_rate": 0.000766,
+          "pr_auc": 0.602
+        },
+        "failure_rate": {
+          "threshold": null,
+          "correct_false_repeated": [
+            0,
+            0,
+            0
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.038
+        },
+        "rejection_rate": {
+          "threshold": null,
+          "correct_false_repeated": [
+            0,
+            0,
+            0
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.028
+        },
+        "measurement_shift": {
+          "threshold": 8,
+          "correct_false_repeated": [
+            26,
+            0,
+            3
+          ],
+          "false_positive_rate": 5.3e-05,
+          "pr_auc": 0.303
+        },
+        "instrument_outage": {
+          "threshold": null,
+          "correct_false_repeated": [
+            0,
+            0,
+            0
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.012
+        }
+      },
+      "f1_minus_as_shipped_interval": [
+        -0.305,
+        -0.225
+      ]
+    },
+    "ewma": {
+      "at_least_10_records": {
+        "precision": 0.783,
+        "recall": 0.38,
+        "f1": 0.511,
+        "precision_if_repeats_were_false": 0.688,
+        "alerts_correct_false_repeated": [
+          108,
+          30,
+          19
+        ],
+        "anomalies_found_of": [
+          93,
+          245
+        ],
+        "f1_interval": [
+          0.456,
+          0.559
+        ]
+      },
+      "all_sizes": {
+        "precision": 0.815,
+        "recall": 0.357,
+        "f1": 0.496,
+        "precision_if_repeats_were_false": 0.729,
+        "alerts_correct_false_repeated": [
+          132,
+          30,
+          19
+        ],
+        "anomalies_found_of": [
+          117,
+          328
+        ],
+        "f1_interval": [
+          0.451,
+          0.535
+        ]
+      },
+      "f1_by_dataset": [
+        0.509,
+        0.51,
+        0.455,
+        0.567,
+        0.457,
+        0.574,
+        0.652,
+        0.476,
+        0.333,
+        0.526
+      ],
+      "false_positive_rate": 0.000109,
+      "false_alerts_per_laboratory_and_week": 0.117,
+      "median_delay_hours": 6.6,
+      "mean_pr_auc": 0.208,
+      "by_kind": {
+        "error_burst": {
+          "found_of": [
+            0,
+            29
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            0,
+            60
+          ],
+          "median_delay_hours": null
+        },
+        "instrument_outage": {
+          "found_of": [
+            2,
+            34
+          ],
+          "findable_with_hindsight": 34,
+          "found_of_all_sizes": [
+            2,
+            46
+          ],
+          "median_delay_hours": 4.0
+        },
+        "measurement_drift": {
+          "found_of": [
+            16,
+            20
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            16,
+            20
+          ],
+          "median_delay_hours": 114.6
+        },
+        "performance_degradation": {
+          "found_of": [
+            16,
+            20
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            16,
+            20
+          ],
+          "median_delay_hours": 100.6
+        },
+        "processing_slowdown": {
+          "found_of": [
+            26,
+            29
+          ],
+          "findable_with_hindsight": 29,
+          "found_of_all_sizes": [
+            50,
+            60
+          ],
+          "median_delay_hours": 2.4
+        },
+        "reagent_shift": {
+          "found_of": [
+            10,
+            13
+          ],
+          "findable_with_hindsight": 13,
+          "found_of_all_sizes": [
+            10,
+            13
+          ],
+          "median_delay_hours": 30.0
+        },
+        "rejection_surge": {
+          "found_of": [
+            0,
+            42
+          ],
+          "findable_with_hindsight": 19,
+          "found_of_all_sizes": [
+            0,
+            49
+          ],
+          "median_delay_hours": null
+        },
+        "workload_spike": {
+          "found_of": [
+            23,
+            58
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            23,
+            60
+          ],
+          "median_delay_hours": 5.3
+        }
+      },
+      "by_category": {
+        "workload": {
+          "threshold": 7,
+          "correct_false_repeated": [
+            17,
+            1,
+            0
+          ],
+          "false_positive_rate": 1.7e-05,
+          "pr_auc": 0.174
+        },
+        "queue_length": {
+          "threshold": 20,
+          "correct_false_repeated": [
+            23,
+            13,
+            0
+          ],
+          "false_positive_rate": 0.000211,
+          "pr_auc": 0.047
+        },
+        "turnaround_time": {
+          "threshold": 15,
+          "correct_false_repeated": [
+            26,
+            11,
+            0
+          ],
+          "false_positive_rate": 6.7e-05,
+          "pr_auc": 0.624
+        },
+        "performance_degradation": {
+          "threshold": 7,
+          "correct_false_repeated": [
+            16,
+            4,
+            4
+          ],
+          "false_positive_rate": 0.000492,
+          "pr_auc": 0.481
+        },
+        "failure_rate": {
+          "threshold": null,
+          "correct_false_repeated": [
+            0,
+            0,
+            0
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.033
+        },
+        "rejection_rate": {
+          "threshold": null,
+          "correct_false_repeated": [
+            0,
+            0,
+            0
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.048
+        },
+        "measurement_shift": {
+          "threshold": 7,
+          "correct_false_repeated": [
+            26,
+            1,
+            15
+          ],
+          "false_positive_rate": 6.3e-05,
+          "pr_auc": 0.24
+        },
+        "instrument_outage": {
+          "threshold": null,
+          "correct_false_repeated": [
+            0,
+            0,
+            0
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.013
+        }
+      },
+      "f1_minus_as_shipped_interval": [
+        -0.32,
+        -0.223
+      ]
+    },
+    "isolation_forest": {
+      "at_least_10_records": {
+        "precision": 0.368,
+        "recall": 0.404,
+        "f1": 0.385,
+        "precision_if_repeats_were_false": 0.36,
+        "alerts_correct_false_repeated": [
+          107,
+          184,
+          6
+        ],
+        "anomalies_found_of": [
+          99,
+          245
+        ],
+        "f1_interval": [
+          0.353,
+          0.421
+        ]
+      },
+      "all_sizes": {
+        "precision": 0.42,
+        "recall": 0.381,
+        "f1": 0.399,
+        "precision_if_repeats_were_false": 0.412,
+        "alerts_correct_false_repeated": [
+          133,
+          184,
+          6
+        ],
+        "anomalies_found_of": [
+          125,
+          328
+        ],
+        "f1_interval": [
+          0.37,
+          0.428
+        ]
+      },
+      "f1_by_dataset": [
+        0.421,
+        0.331,
+        0.36,
+        0.488,
+        0.377,
+        0.383,
+        0.472,
+        0.381,
+        0.32,
+        0.323
+      ],
+      "false_positive_rate": 0.000578,
+      "false_alerts_per_laboratory_and_week": 0.716,
+      "median_delay_hours": 7.3,
+      "mean_pr_auc": 0.185,
+      "by_kind": {
+        "error_burst": {
+          "found_of": [
+            0,
+            29
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            0,
+            60
+          ],
+          "median_delay_hours": null
+        },
+        "instrument_outage": {
+          "found_of": [
+            4,
+            34
+          ],
+          "findable_with_hindsight": 34,
+          "found_of_all_sizes": [
+            4,
+            46
+          ],
+          "median_delay_hours": 5.4
+        },
+        "measurement_drift": {
+          "found_of": [
+            16,
+            20
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            16,
+            20
+          ],
+          "median_delay_hours": 115.9
+        },
+        "performance_degradation": {
+          "found_of": [
+            19,
+            20
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            19,
+            20
+          ],
+          "median_delay_hours": 100.5
+        },
+        "processing_slowdown": {
+          "found_of": [
+            24,
+            29
+          ],
+          "findable_with_hindsight": 29,
+          "found_of_all_sizes": [
+            50,
+            60
+          ],
+          "median_delay_hours": 1.8
+        },
+        "reagent_shift": {
+          "found_of": [
+            12,
+            13
+          ],
+          "findable_with_hindsight": 13,
+          "found_of_all_sizes": [
+            12,
+            13
+          ],
+          "median_delay_hours": 23.0
+        },
+        "rejection_surge": {
+          "found_of": [
+            0,
+            42
+          ],
+          "findable_with_hindsight": 19,
+          "found_of_all_sizes": [
+            0,
+            49
+          ],
+          "median_delay_hours": null
+        },
+        "workload_spike": {
+          "found_of": [
+            24,
+            58
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            24,
+            60
+          ],
+          "median_delay_hours": 3.7
+        }
+      },
+      "by_category": {
+        "workload": {
+          "threshold": null,
+          "correct_false_repeated": [
+            0,
+            0,
+            0
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.014
+        },
+        "queue_length": {
+          "threshold": 5,
+          "correct_false_repeated": [
+            33,
+            99,
+            1
+          ],
+          "false_positive_rate": 0.002344,
+          "pr_auc": 0.045
+        },
+        "turnaround_time": {
+          "threshold": 2.5,
+          "correct_false_repeated": [
+            24,
+            66,
+            0
+          ],
+          "false_positive_rate": 0.000664,
+          "pr_auc": 0.472
+        },
+        "performance_degradation": {
+          "threshold": 4,
+          "correct_false_repeated": [
+            19,
+            0,
+            2
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.565
+        },
+        "failure_rate": {
+          "threshold": 7,
+          "correct_false_repeated": [
+            3,
+            0,
+            0
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.059
+        },
+        "rejection_rate": {
+          "threshold": null,
+          "correct_false_repeated": [
+            0,
+            0,
+            0
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.042
+        },
+        "measurement_shift": {
+          "threshold": 3,
+          "correct_false_repeated": [
+            28,
+            19,
+            3
+          ],
+          "false_positive_rate": 0.001533,
+          "pr_auc": 0.284
+        },
+        "instrument_outage": {
+          "threshold": null,
+          "correct_false_repeated": [
+            0,
+            0,
+            0
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.004
+        }
+      },
+      "f1_minus_as_shipped_interval": [
+        -0.435,
+        -0.362
+      ]
+    },
+    "isolation_forest_per_category": {
+      "at_least_10_records": {
+        "precision": 0.848,
+        "recall": 0.412,
+        "f1": 0.555,
+        "precision_if_repeats_were_false": 0.8,
+        "alerts_correct_false_repeated": [
+          112,
+          20,
+          8
+        ],
+        "anomalies_found_of": [
+          101,
+          245
+        ],
+        "f1_interval": [
+          0.52,
+          0.585
+        ]
+      },
+      "all_sizes": {
+        "precision": 0.875,
+        "recall": 0.393,
+        "f1": 0.543,
+        "precision_if_repeats_were_false": 0.833,
+        "alerts_correct_false_repeated": [
+          140,
+          20,
+          8
+        ],
+        "anomalies_found_of": [
+          129,
+          328
+        ],
+        "f1_interval": [
+          0.507,
+          0.576
+        ]
+      },
+      "f1_by_dataset": [
+        0.603,
+        0.583,
+        0.581,
+        0.538,
+        0.571,
+        0.564,
+        0.62,
+        0.486,
+        0.424,
+        0.564
+      ],
+      "false_positive_rate": 0.000437,
+      "false_alerts_per_laboratory_and_week": 0.078,
+      "median_delay_hours": 7.2,
+      "mean_pr_auc": 0.263,
+      "by_kind": {
+        "error_burst": {
+          "found_of": [
+            0,
+            29
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            0,
+            60
+          ],
+          "median_delay_hours": null
+        },
+        "instrument_outage": {
+          "found_of": [
+            4,
+            34
+          ],
+          "findable_with_hindsight": 34,
+          "found_of_all_sizes": [
+            4,
+            46
+          ],
+          "median_delay_hours": 4.8
+        },
+        "measurement_drift": {
+          "found_of": [
+            16,
+            20
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            16,
+            20
+          ],
+          "median_delay_hours": 125.1
+        },
+        "performance_degradation": {
+          "found_of": [
+            19,
+            20
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            19,
+            20
+          ],
+          "median_delay_hours": 84.4
+        },
+        "processing_slowdown": {
+          "found_of": [
+            29,
+            29
+          ],
+          "findable_with_hindsight": 29,
+          "found_of_all_sizes": [
+            57,
+            60
+          ],
+          "median_delay_hours": 1.7
+        },
+        "reagent_shift": {
+          "found_of": [
+            12,
+            13
+          ],
+          "findable_with_hindsight": 13,
+          "found_of_all_sizes": [
+            12,
+            13
+          ],
+          "median_delay_hours": 11.5
+        },
+        "rejection_surge": {
+          "found_of": [
+            0,
+            42
+          ],
+          "findable_with_hindsight": 19,
+          "found_of_all_sizes": [
+            0,
+            49
+          ],
+          "median_delay_hours": null
+        },
+        "workload_spike": {
+          "found_of": [
+            21,
+            58
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            21,
+            60
+          ],
+          "median_delay_hours": 4.9
+        }
+      },
+      "by_category": {
+        "workload": {
+          "threshold": 7,
+          "correct_false_repeated": [
+            18,
+            0,
+            0
+          ],
+          "false_positive_rate": 4.1e-05,
+          "pr_auc": 0.222
+        },
+        "queue_length": {
+          "threshold": 8,
+          "correct_false_repeated": [
+            18,
+            5,
+            0
+          ],
+          "false_positive_rate": 0.000452,
+          "pr_auc": 0.049
+        },
+        "turnaround_time": {
+          "threshold": 8,
+          "correct_false_repeated": [
+            29,
+            2,
+            0
+          ],
+          "false_positive_rate": 0.00065,
+          "pr_auc": 0.705
+        },
+        "performance_degradation": {
+          "threshold": 6,
+          "correct_false_repeated": [
+            19,
+            7,
+            2
+          ],
+          "false_positive_rate": 0.001069,
+          "pr_auc": 0.621
+        },
+        "failure_rate": {
+          "threshold": null,
+          "correct_false_repeated": [
+            0,
+            0,
+            0
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.047
+        },
+        "rejection_rate": {
+          "threshold": null,
+          "correct_false_repeated": [
+            0,
+            0,
+            0
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.085
+        },
+        "measurement_shift": {
+          "threshold": 5,
+          "correct_false_repeated": [
+            28,
+            6,
+            6
+          ],
+          "false_positive_rate": 0.000749,
+          "pr_auc": 0.32
+        },
+        "instrument_outage": {
+          "threshold": null,
+          "correct_false_repeated": [
+            0,
+            0,
+            0
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.051
+        }
+      },
+      "f1_minus_as_shipped_interval": [
+        -0.271,
+        -0.188
+      ]
+    },
+    "isolation_forest_on_detectors": {
+      "at_least_10_records": {
+        "precision": 0.771,
+        "recall": 0.51,
+        "f1": 0.614,
+        "precision_if_repeats_were_false": 0.731,
+        "alerts_correct_false_repeated": [
+          128,
+          38,
+          9
+        ],
+        "anomalies_found_of": [
+          125,
+          245
+        ],
+        "f1_interval": [
+          0.59,
+          0.636
+        ]
+      },
+      "all_sizes": {
+        "precision": 0.812,
+        "recall": 0.491,
+        "f1": 0.612,
+        "precision_if_repeats_were_false": 0.777,
+        "alerts_correct_false_repeated": [
+          164,
+          38,
+          9
+        ],
+        "anomalies_found_of": [
+          161,
+          328
+        ],
+        "f1_interval": [
+          0.592,
+          0.631
+        ]
+      },
+      "f1_by_dataset": [
+        0.655,
+        0.529,
+        0.65,
+        0.661,
+        0.615,
+        0.619,
+        0.579,
+        0.611,
+        0.579,
+        0.605
+      ],
+      "false_positive_rate": 0.000262,
+      "false_alerts_per_laboratory_and_week": 0.148,
+      "median_delay_hours": 3.8,
+      "mean_pr_auc": 0.333,
+      "by_kind": {
+        "error_burst": {
+          "found_of": [
+            1,
+            29
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            3,
+            60
+          ],
+          "median_delay_hours": 11.7
+        },
+        "instrument_outage": {
+          "found_of": [
+            33,
+            34
+          ],
+          "findable_with_hindsight": 34,
+          "found_of_all_sizes": [
+            38,
+            46
+          ],
+          "median_delay_hours": 1.9
+        },
+        "measurement_drift": {
+          "found_of": [
+            15,
+            20
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            15,
+            20
+          ],
+          "median_delay_hours": 105.2
+        },
+        "performance_degradation": {
+          "found_of": [
+            19,
+            20
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            19,
+            20
+          ],
+          "median_delay_hours": 88.5
+        },
+        "processing_slowdown": {
+          "found_of": [
+            29,
+            29
+          ],
+          "findable_with_hindsight": 29,
+          "found_of_all_sizes": [
+            56,
+            60
+          ],
+          "median_delay_hours": 1.8
+        },
+        "reagent_shift": {
+          "found_of": [
+            9,
+            13
+          ],
+          "findable_with_hindsight": 13,
+          "found_of_all_sizes": [
+            9,
+            13
+          ],
+          "median_delay_hours": 9.0
+        },
+        "rejection_surge": {
+          "found_of": [
+            14,
+            42
+          ],
+          "findable_with_hindsight": 19,
+          "found_of_all_sizes": [
+            16,
+            49
+          ],
+          "median_delay_hours": 7.0
+        },
+        "workload_spike": {
+          "found_of": [
+            5,
+            58
+          ],
+          "findable_with_hindsight": 20,
+          "found_of_all_sizes": [
+            5,
+            60
+          ],
+          "median_delay_hours": 4.1
+        }
+      },
+      "by_category": {
+        "workload": {
+          "threshold": null,
+          "correct_false_repeated": [
+            0,
+            0,
+            0
+          ],
+          "false_positive_rate": 0.0,
+          "pr_auc": 0.069
+        },
+        "queue_length": {
+          "threshold": 7,
+          "correct_false_repeated": [
+            8,
+            1,
+            1
+          ],
+          "false_positive_rate": 4.8e-05,
+          "pr_auc": 0.048
+        },
+        "turnaround_time": {
+          "threshold": 6,
+          "correct_false_repeated": [
+            29,
+            0,
+            0
+          ],
+          "false_positive_rate": 2.6e-05,
+          "pr_auc": 0.706
+        },
+        "performance_degradation": {
+          "threshold": 5,
+          "correct_false_repeated": [
+            19,
+            4,
+            1
+          ],
+          "false_positive_rate": 0.000354,
+          "pr_auc": 0.625
+        },
+        "failure_rate": {
+          "threshold": 7,
+          "correct_false_repeated": [
+            1,
+            0,
+            0
+          ],
+          "false_positive_rate": 1.8e-05,
+          "pr_auc": 0.07
+        },
+        "rejection_rate": {
+          "threshold": 5,
+          "correct_false_repeated": [
+            14,
+            19,
+            0
+          ],
+          "false_positive_rate": 0.001332,
+          "pr_auc": 0.242
+        },
+        "measurement_shift": {
+          "threshold": 4,
+          "correct_false_repeated": [
+            24,
+            7,
+            7
+          ],
+          "false_positive_rate": 0.000419,
+          "pr_auc": 0.32
+        },
+        "instrument_outage": {
+          "threshold": 4.5,
+          "correct_false_repeated": [
+            33,
+            7,
+            0
+          ],
+          "false_positive_rate": 0.000125,
+          "pr_auc": 0.583
+        }
+      },
+      "f1_minus_as_shipped_interval": [
+        -0.197,
+        -0.146
+      ]
+    }
+  }
+}

@@ -1,5 +1,6 @@
 """Turns hourly findings into alerts: one for each anomaly, with an explanation in words."""
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -34,18 +35,27 @@ class Alert:
 
 
 def find_alerts(data: Observations, config: DetectionConfig) -> list[Alert]:
-    # A place is compared with its own past, so a new instrument needs some first.
-    ready = {
-        place: data.first_seen(place) + config.warmup_days * DAY
-        for place in (*data.departments, *data.instruments)
-    }
     alerts = [
         _describe(signal, place, found, end, data)
         for signal in detect(data, config)
-        for place in range(len(signal.places))
-        for found, end in _spans(signal, place, ready[signal.places[place]])
+        for place, found, end in episodes(signal, ready_from(data, config))
     ]
     return sorted(alerts, key=lambda a: (a.detected_at, a.category, a.place.name))
+
+
+def ready_from(data: Observations, config: DetectionConfig) -> dict[Place, float]:
+    """A place is compared with its own past, so a new instrument needs some first."""
+    return {
+        place: data.first_seen(place) + config.warmup_days * DAY
+        for place in (*data.departments, *data.instruments)
+    }
+
+
+def episodes(signal: Signal, ready: dict[Place, float]) -> Iterator[tuple[int, Ints, int | None]]:
+    """Each stretch of trouble: the place, the hours at which it was evident, and its end."""
+    for index, place in enumerate(signal.places):
+        for found, end in _spans(signal, index, ready[place]):
+            yield index, found, end
 
 
 def _spans(signal: Signal, place: int, ready: float) -> list[tuple[Ints, int | None]]:

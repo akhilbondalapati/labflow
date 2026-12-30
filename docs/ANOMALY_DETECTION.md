@@ -94,33 +94,100 @@ alerts. An open alert that the data no longer supports is closed, not deleted.
 Detection reads everything each time. That takes 1.2 seconds for 183,000 tests. A million tests
 take 7.5 seconds and 0.9 GB of memory.
 
-## What is known about its quality so far
+## How good it is
 
-**This is not the evaluation.** The thresholds were chosen on these four datasets (seeds 1 to 4),
-so the numbers are too favourable:
+**The F1 score is 0.79, with a 95% interval of 0.74 to 0.82. The target of 0.90 is not reached.** 87%
+of the scored alerts are correct, and 71% of the anomalies are found (175 of 245).
 
-| | |
-|---|---|
-| Alerts that point to a real anomaly | 91% |
-| Anomalies found, of those that affect 10 or more records | 76% |
-| Anomalies found, of all | 69% |
+This was measured once, on ten synthetic datasets that nobody had looked at before, by rules that
+were [written down first](#rules-for-the-evaluation). `make benchmark-anomalies` repeats it in
+about 75 seconds, and
+[anomaly_evaluation.json](../benchmarks/results/anomaly_evaluation.json) has every number.
 
-- **Found reliably:** slowdowns, degradations, reagent shifts, and most drifts and outages.
-- **Often missed:** workload spikes (27 of 61), error bursts (24 of 36) and rejection surges (31
-  of 46). Most misses are in the departments with few samples. Two failures in ten tests are not
-  enough to be sure.
-- **Most false alarms:** queues. 16 of 40 queue alerts had no simulated cause. Long queues also
-  form by chance.
+### Compared with other methods
 
-The target is an F1 score of 0.90. These numbers give 0.83, so it may well not be reached.
+| Method | Precision | Recall | F1 (95% interval) | PR-AUC | False-positive rate | Median delay |
+|---|---|---|---|---|---|---|
+| **LabFlow, as shipped** | 0.87 | 0.71 | 0.79 (0.74 to 0.82) | 0.37 | 0.051% | 5 h |
+| LabFlow, thresholds chosen like the others | 0.93 | 0.71 | 0.80 (0.77 to 0.84) | 0.37 | 0.019% | 5 h |
+| Isolation Forest on LabFlow's scores | 0.77 | 0.51 | 0.61 (0.59 to 0.64) | 0.33 | 0.026% | 4 h |
+| Isolation Forest per category | 0.85 | 0.41 | 0.56 (0.52 to 0.58) | 0.26 | 0.044% | 7 h |
+| One Isolation Forest | 0.37 | 0.40 | 0.39 (0.35 to 0.42) | 0.18 | 0.058% | 7 h |
+| Z-score (rolling mean and deviation) | 0.88 | 0.37 | 0.52 (0.47 to 0.56) | 0.23 | 0.005% | 8 h |
+| Interquartile range | 0.73 | 0.40 | 0.52 (0.47 to 0.56) | 0.22 | 0.017% | 7 h |
+| Moving average (EWMA) | 0.78 | 0.38 | 0.51 (0.46 to 0.56) | 0.21 | 0.011% | 7 h |
+| Median absolute deviation | 0.70 | 0.40 | 0.51 (0.46 to 0.55) | 0.22 | 0.019% | 8 h |
+
+- **PR-AUC** is calculated for every hour, before any threshold, and averaged over the categories.
+- **The false-positive rate** is the share of normal hours in which a false alert was open.
+- **Scores by dataset** range from 0.65 to 0.88 for LabFlow, so one dataset alone says little.
+
+**Isolation Forest is worse,** so LabFlow does not use it. It learns which hours are rare, which is not
+the same as which hours are bad. The more it relies on LabFlow's own scores, the better it gets, but
+it never catches up with them. The version in the third row is the best of about ten that were tried
+on development data.
+
+**None of the four classical methods** found an error burst or a rejection surge. Rates based on a few
+tests jump around too much for them. The exact binomial test takes into account how many tests there
+were. For workload spikes they are as good as LabFlow's detector: the z-score found 21 instead of
+22, with 1 false workload alert instead of 8.
+
+### By kind of anomaly
+
+| Anomaly | Found | Findable with hindsight | Best forest | Z-score | Median delay |
+|---|---|---|---|---|---|
+| Slowdown | 29 of 29 | 29 | 29 | 25 | 2 h |
+| Reagent shift | 13 of 13 | 13 | 9 | 10 | 12 h |
+| Measurement drift | 19 of 20 | 20 | 15 | 16 | 81 h |
+| Degradation | 19 of 20 | 20 | 19 | 16 | 109 h |
+| Outage | 32 of 34 | 34 | 33 | 2 | 2 h |
+| Error burst | 20 of 29 | 20 | 1 | 0 | 3 h |
+| Rejection surge | 21 of 42 | 19 | 14 | 0 | 6 h |
+| Workload spike | 22 of 58 | 20 | 5 | 21 | 5 h |
+
+Drifts and degradations take days to find because they start from nothing and grow for 5 to 12 days.
+
+### Why not 0.90
+
+Of the 70 missed anomalies, 66 are workload spikes, rejection surges and error bursts, the kinds
+that show only as a higher count. "Findable with hindsight" asks how many of them someone could tell from
+chance who knows the exact place, start, end and usual rate. With LabFlow's thresholds, that is 175
+of 245, as many as LabFlow finds. Finding exactly those without one false alarm would give an F1 of
+0.83.
+
+This is an estimate and not a proven maximum. A detector looks at many windows, so chance sometimes
+helps it: LabFlow found 22 spikes, 2 more than hindsight. Lower thresholds find more, at the price
+of more false alarms.
+
+Larger simulated anomalies would be easier to find and give a better score. Their sizes were fixed before
+any detector existed, and they stay that way.
+
+### By category of alert
+
+| Alert | Correct | False | Repeated | PR-AUC |
+|---|---|---|---|---|
+| `workload` | 22 | 8 | 0 | 0.21 |
+| `queue_length` | 15 | 5 | 1 | 0.05 |
+| `turnaround_time` | 29 | 0 | 0 | 0.70 |
+| `performance_degradation` | 19 | 0 | 1 | 0.64 |
+| `failure_rate` | 24 | 4 | 1 | 0.09 |
+| `rejection_rate` | 21 | 1 | 0 | 0.32 |
+| `measurement_shift` | 32 | 10 | 13 | 0.33 |
+| `instrument_outage` | 32 | 0 | 0 | 0.63 |
+
+- **Without the size limit,** the F1 score is 0.74 (209 of 328 anomalies found).
+- **If repeated alerts count as false,** precision is 0.82 instead of 0.87.
+- **On the four development datasets,** the same rules and days give 0.81.
+- **Possible improvements:** when thresholds were chosen by F1, queue alerts were switched off and
+  measurement shifts needed a higher score. That gave 0.80, which is within the uncertainty.
+  Nothing was changed after seeing these results. A new version needs new datasets.
 
 ## Rules for the evaluation
 
-Session 8 compares these detectors with alternatives, including Isolation Forest. The rules were
-written down before any of it was run:
+The first rules were written down in Session 7, before any of the evaluation existed:
 
 - **Reserved data.** The final scores come from seeds 101 to 110, with default settings. Nobody
-  has generated or looked at them. The default dataset and seeds 1 to 4 are for development.
+  had generated or looked at them. The default dataset and seeds 1 to 4 are for development.
 - **Split by time.** Days 1 to 60 are for fitting, days 61 to 120 for choosing thresholds, and days
   121 to 180 for scoring.
 - **A correct alert** names the right department, and the right instrument if both name one. It is
@@ -143,3 +210,19 @@ written down before any of it was run:
 - **Smallest size.** An anomaly counts from 10 affected records. Scores are reported with and
   without this limit.
 - **The warm-up is left out,** with anomalies that start in it and their alerts.
+
+Added in Session 8, after trying the scoring on seeds 1 to 4 and before generating the reserved data:
+
+- **The main result** is LabFlow's detection as it is shipped, with the thresholds from Session 7,
+  for anomalies of 10 or more records.
+- **Every method gets the same treatment:** the same evidence, the same condition on the size of the
+  effect, and the same rules for opening and closing an alert. Only the score differs.
+- **Thresholds** of the other methods are chosen per category from one list, for the best F1 on days
+  61 to 120 of all ten datasets together. LabFlow's scores are also tested this way.
+- **One alert is credited to one anomaly.** A repeated alert counts neither for nor against
+  precision. Precision with repeats counted as false is reported as well.
+- **An alert for an anomaly that does not count,** because it is too small or began before day 121,
+  is left out.
+- **Uncertainty** comes from drawing the ten datasets again 2,000 times.
+- **Nothing is changed after seeing the results.** If an error in the scoring is found later, it is
+  corrected and reported.
