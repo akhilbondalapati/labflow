@@ -110,6 +110,8 @@ def test_midnight_belongs_to_the_new_day(client: TestClient, db: Engine, tmp_pat
     assert (first["arrived"], first["completed"], first["backlog"]["running"]) == (1, 0, 1)
     second = get(client, f"{A}/overview", start_date="2026-03-03", end_date="2026-03-03")
     assert (second["arrived"], second["completed"], second["backlog"]["running"]) == (0, 1, 0)
+    # The offered period ends with the last arrival, although a test ended later.
+    assert get(client, f"{A}/filters")["data"] == DAY
 
 
 def test_a_file_ingested_again_does_not_count_its_rejections_twice(
@@ -392,14 +394,15 @@ def test_an_answer_is_one_snapshot(
     source = write(tmp_path / "a.jsonl", [run(n, "09:00", "10:00") for n in range(20)])
     ingested = threading.Event()
 
-    def ingest_after_the_first_count(*args: Any) -> None:
-        if not ingested.is_set() and "count(DISTINCT" in args[2]:
+    def ingest_after_the_totals(*args: Any) -> None:
+        if not ingested.is_set() and "FROM daily_tests" in args[2]:
             list(ingest(db, [source]))
             ingested.set()
 
-    event.listen(app.state.engine, "after_cursor_execute", ingest_after_the_first_count)
+    event.listen(app.state.engine, "after_cursor_execute", ingest_after_the_totals)
     before = get(client, f"{A}/overview", **DAY)
     assert ingested.is_set()
-    assert (before["completed"], before["arrived"]) == (0, 0)
+    # The samples are counted later, from the results themselves.
+    assert (before["completed"], before["samples_processed"]) == (0, 0)
     after = get(client, f"{A}/overview", **DAY)
-    assert (after["completed"], after["arrived"]) == (20, 20)
+    assert (after["completed"], after["samples_processed"]) == (20, 20)

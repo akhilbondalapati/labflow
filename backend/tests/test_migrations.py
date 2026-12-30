@@ -35,8 +35,18 @@ FROM pg_type t JOIN pg_enum e ON e.enumtypid = t.oid GROUP BY t.typname
 """
 
 
-def catalog(connection: Connection) -> dict[tuple[str, str], str]:
-    rows = connection.execute(text(CATALOG))
+# The models do not describe these.
+ROUTINES = """
+UNION ALL
+SELECT 'function', proname, pg_get_functiondef(oid)
+FROM pg_proc WHERE pronamespace = 'public'::regnamespace
+UNION ALL
+SELECT 'trigger', tgname, pg_get_triggerdef(oid) FROM pg_trigger WHERE NOT tgisinternal
+"""
+
+
+def catalog(connection: Connection, more: str = "") -> dict[tuple[str, str], str]:
+    rows = connection.execute(text(CATALOG + more))
     return {(r.kind, r.name): r.definition for r in rows if "alembic_version" not in r.name}
 
 
@@ -70,16 +80,16 @@ def test_every_migration_reverses_completely(engine: Engine) -> None:
     with engine.begin() as connection:
         config = alembic_config(connection)
         revisions = list(ScriptDirectory.from_config(config).walk_revisions())[::-1]
-        before = catalog(connection)
+        before = catalog(connection, ROUTINES)
         assert before == {}
         for revision in revisions:
             command.upgrade(config, revision.revision)
-            after = catalog(connection)
+            after = catalog(connection, ROUTINES)
             assert after != before
             command.downgrade(config, "-1")
-            assert catalog(connection) == before
+            assert catalog(connection, ROUTINES) == before
             command.upgrade(config, revision.revision)
-            assert catalog(connection) == after
+            assert catalog(connection, ROUTINES) == after
             before = after
 
 
@@ -177,6 +187,8 @@ def test_api_role_can_work_with_rows_but_not_erase_them_or_change_tables(
         "ALTER TABLE laboratories ADD COLUMN x int",
         "CREATE TABLE x (id int)",
         "UPDATE alembic_version SET version_num = 'x'",
+        "UPDATE daily_tests SET arrived = 0",
+        "INSERT INTO instrument_days VALUES ('2026-01-01', 1, 0)",
         "CREATE ROLE x",
     ):
         with api.connect() as connection, pytest.raises(ProgrammingError) as error:

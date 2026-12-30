@@ -2,36 +2,41 @@
 
 A test belongs to the day it arrived for workload, and to the day it ended for everything that
 is only known then. docs/API.md defines each metric.
+
+Counts come from the totals per day. Percentiles, samples and hours need the results themselves.
 """
 
 from collections import Counter
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from enum import StrEnum
 from typing import Any
 
+import numpy as np
+from numpy.typing import NDArray
 from sqlalchemy import (
     ColumnElement,
     Connection,
     Date,
-    Double,
+    LargeBinary,
     cast,
-    distinct,
     func,
+    literal,
     literal_column,
     null,
     or_,
     select,
     true,
-    tuple_,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, array, distinct_on
+from sqlalchemy.dialects.postgresql import distinct_on
 
 from app.core.errors import InvalidQueryError
 from app.models import (
+    DailyTests,
     Department,
     IngestionRun,
     Instrument,
+    InstrumentDay,
     Laboratory,
     RejectedRecord,
     RunStatus,
@@ -58,6 +63,8 @@ from app.schemas.analytics import (
 from app.schemas.common import Period
 
 MAX_POINTS = 5_000
+
+Seconds = NDArray[np.float64]
 
 
 class Interval(StrEnum):
@@ -99,26 +106,43 @@ OPEN = Result.status.in_([ProcessingStatus.QUEUED, ProcessingStatus.IN_PROGRESS]
 # Most tests take less than 15 minutes and a few take hours, so the bins widen.
 BINS = (0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360)
 
-GROUPS: dict[GroupBy, tuple[Any, Any]] = {
-    GroupBy.LABORATORY: (Result.laboratory_id, (Laboratory.id, Laboratory.code)),
-    GroupBy.DEPARTMENT: (Result.department_id, (Department.id, Department.name)),
-    GroupBy.INSTRUMENT: (Result.instrument_id, (Instrument.id, Instrument.code)),
+NAMES: dict[GroupBy, tuple[Any, Any]] = {
+    GroupBy.LABORATORY: (Laboratory.id, Laboratory.code),
+    GroupBy.DEPARTMENT: (Department.id, Department.name),
+    GroupBy.INSTRUMENT: (Instrument.id, Instrument.code),
 }
 
+# Both have a column for each filter and group.
+Source = type[Result] | type[DailyTests]
 
-def _in_scope(scope: Scope) -> list[ColumnElement[bool]]:
+
+def _group(source: Source, group_by: GroupBy) -> Any:
+    return getattr(source, f"{group_by}_id")
+
+
+def _in_scope(scope: Scope, source: Source = Result) -> list[ColumnElement[bool]]:
     """The filters other than time."""
     conditions: list[ColumnElement[bool]] = []
     for wanted, found in (
-        (scope.laboratory_id, Result.laboratory_id),
-        (scope.department_id, Result.department_id),
-        (scope.instrument_id, Result.instrument_id),
+        (scope.laboratory_id, source.laboratory_id),
+        (scope.department_id, source.department_id),
+        (scope.instrument_id, source.instrument_id),
     ):
         if wanted is not None:
             conditions.append(found == wanted)
     if scope.test_ids is not None:
-        conditions.append(Result.test_definition_id.in_(scope.test_ids))
+        conditions.append(source.test_definition_id.in_(scope.test_ids))
     return conditions
+
+
+def _on_days(scope: Scope) -> list[ColumnElement[bool]]:
+    """The totals of the period. A period always consists of whole days."""
+    day = DailyTests.day
+    return [day >= scope.since.date(), day < scope.until.date(), *_in_scope(scope, DailyTests)]
+
+
+def _total(column: Any) -> Any:
+    return func.coalesce(func.sum(column), 0)
 
 
 def _during(scope: Scope, moment: Any) -> list[ColumnElement[bool]]:
@@ -130,45 +154,68 @@ def _open_at(moment: datetime) -> list[ColumnElement[bool]]:
     return [Result.arrived_at < moment, or_(Result.completed_at >= moment, OPEN)]
 
 
-def _minutes(start: Any, end: Any) -> Any:
-    return cast(func.extract("epoch", end - start), Double) / 60
-
-
-def _count(connection: Connection, *conditions: ColumnElement[bool]) -> int:
-    return connection.scalar(select(func.count()).select_from(Result).where(*conditions)) or 0
+def _seconds(duration: Any) -> Any:
+    # date_part gives a float. extract gives a numeric, which takes several times longer.
+    return func.date_part("epoch", duration)
 
 
 def _rate(part: int, whole: int) -> float | None:
     return round(part / whole, 4) if whole else None
 
 
-def _distribution(row: Any, name: str) -> Distribution:
-    mean, points = getattr(row, f"{name}_mean"), getattr(row, f"{name}_points")
-    median, p95 = points or (None, None)
-    values = {"mean": mean, "median": median, "p95": p95}
-    return Distribution(**{k: None if v is None else round(v, 2) for k, v in values.items()})
+def _joined(number: Any) -> Any:
+    """The numbers of all tests of a group in one value, eight bytes each.
+
+    Sorting them in PostgreSQL, for percentiles or to find duplicates, takes most of the time of
+    such a question. Fetching a row for each would be slower still. This is quick to fetch, and
+    NumPy does the rest in a few milliseconds.
+    """
+    return func.string_agg(number, literal(b""), type_=LargeBinary)
 
 
-def _distribution_columns(name: str, value: Any) -> list[Any]:
-    points = func.percentile_cont(array([0.5, 0.95])).within_group(value)
-    return [func.avg(value).label(f"{name}_mean"), points.label(f"{name}_points")]
+def _packed(*durations: Any) -> Any:
+    of_one_test: Any
+    of_one_test, *others = (
+        func.float8send(_seconds(duration), type_=LargeBinary) for duration in durations
+    )
+    for other in others:
+        of_one_test = of_one_test.concat(other)
+    return _joined(of_one_test)
 
 
-TURNAROUND = _minutes(Result.arrived_at, Result.completed_at)
+def _unpacked(value: bytes | None, durations: int = 1) -> Seconds:
+    """One row for each duration, one column for each test."""
+    numbers = np.frombuffer(value or b"", dtype=">f8").astype(np.float64)
+    return numbers.reshape(-1, durations).T
+
+
+TURNAROUND = Result.completed_at - Result.arrived_at
+WAITING = Result.started_at - Result.arrived_at
+
+
+def _distribution(seconds: Seconds) -> Distribution:
+    if not seconds.size:
+        return Distribution(mean=None, median=None, p95=None)
+    # The same interpolation as PostgreSQL's percentile_cont.
+    median, p95 = np.percentile(seconds, [50, 95])
+    return Distribution(
+        mean=round(float(seconds.mean()) / 60, 2),
+        median=round(float(median) / 60, 2),
+        p95=round(float(p95) / 60, 2),
+    )
 
 
 def overview(connection: Connection, scope: Scope) -> Overview:
+    arrived, completed, failed = connection.execute(
+        select(
+            _total(DailyTests.arrived), _total(DailyTests.completed), _total(DailyTests.failed)
+        ).where(*_on_days(scope))
+    ).one()
     finished = connection.execute(
         select(
-            func.count().filter(COMPLETED).label("completed"),
-            func.count().filter(FAILED).label("failed"),
-            func.count(distinct(Result.sample_id)).label("samples"),
+            _joined(func.int8send(Result.sample_id, type_=LargeBinary)).label("samples"),
+            _packed(TURNAROUND).filter(COMPLETED).label("turnaround"),
         ).where(*_during(scope, Result.completed_at))
-    ).one()
-    turnaround = connection.execute(
-        select(*_distribution_columns("turnaround", TURNAROUND)).where(
-            COMPLETED, *_during(scope, Result.completed_at)
-        )
     ).one()
     waits = or_(Result.started_at >= scope.until, Result.started_at.is_(None))
     backlog = connection.execute(
@@ -177,31 +224,30 @@ def overview(connection: Connection, scope: Scope) -> Overview:
             func.count().filter(Result.started_at < scope.until).label("running"),
         ).where(*_open_at(scope.until), *_in_scope(scope))
     ).one()
-    busy = _busy_minutes(connection, scope)
+    busy = _busy_seconds(connection, scope)
     instruments = connection.scalar(
         select(func.count()).select_from(Instrument).where(*_instruments_in_scope(scope))
     )
-    accepted = _count(connection, *_during(scope, Result.arrived_at))
     # A rejected row does not say reliably which test it was for.
     rejected = None if scope.test_ids is not None else _rejected_in(connection, scope)
     return Overview(
         period=scope.period,
-        arrived=accepted,
-        completed=finished.completed,
-        failed=finished.failed,
-        samples_processed=finished.samples,
-        completed_per_hour=round(finished.completed / scope.days / 24, 2),
-        turnaround_minutes=_distribution(turnaround, "turnaround"),
+        arrived=arrived,
+        completed=completed,
+        failed=failed,
+        samples_processed=np.unique(np.frombuffer(finished.samples or b"", dtype=">i8")).size,
+        completed_per_hour=round(completed / scope.days / 24, 2),
+        turnaround_minutes=_distribution(_unpacked(finished.turnaround)[0]),
         backlog=Backlog(
             as_of=scope.until,
             waiting=backlog.waiting if scope.instrument_id is None else None,
             running=backlog.running,
         ),
         utilization=(
-            round(sum(busy.values()) / instruments / scope.days / 1440, 4) if instruments else None
+            round(sum(busy.values()) / instruments / scope.days / 86400, 4) if instruments else None
         ),
         rejected=rejected,
-        acceptance_rate=None if rejected is None else _rate(accepted, accepted + rejected),
+        acceptance_rate=None if rejected is None else _rate(arrived, arrived + rejected),
     )
 
 
@@ -210,7 +256,7 @@ def overview(connection: Connection, scope: Scope) -> Overview:
 
 def _names(connection: Connection, group_by: GroupBy, scope: Scope) -> dict[int, str]:
     """Every group in scope, so that one without any tests is shown with zeros."""
-    _, (key, name) = GROUPS[group_by]
+    key, name = NAMES[group_by]
     query = select(key, name).order_by(key)
     if group_by is GroupBy.INSTRUMENT:
         query = query.where(*_instruments_in_scope(scope))
@@ -225,10 +271,8 @@ def throughput(
     connection: Connection, scope: Scope, interval: Interval, group_by: GroupBy | None
 ) -> Throughput:
     names: dict[Any, str | None] = {None: None}
-    group: Any = null()
     if group_by is not None:
         names = dict(_names(connection, group_by, scope))
-        group = GROUPS[group_by][0]
     step = timedelta(hours=1) if interval is Interval.HOUR else timedelta(days=1)
     starts = [scope.since + n * step for n in range((scope.until - scope.since) // step)]
     if (points := len(starts) * len(names)) > MAX_POINTS:
@@ -238,23 +282,14 @@ def throughput(
             " shorter period, a longer interval or no group_by",
         )
 
-    def per_interval(moment: Any, *counts: Any) -> dict[Any, Any]:
-        # The interval is written into the statement, because PostgreSQL would not see that two
-        # bound parameters in SELECT and GROUP BY are the same.
-        start = func.date_trunc(literal_column(f"'{interval.value}'"), moment)
-        query = select(group.label("place"), start.label("start"), *counts)
-        rows = connection.execute(query.where(*_during(scope, moment)).group_by("place", "start"))
-        return {(row.place, row.start): row for row in rows}
-
-    arrived = per_interval(Result.arrived_at, func.count().label("tests"))
-    ended = per_interval(
-        Result.completed_at,
-        func.count().filter(COMPLETED).label("completed"),
-        func.count().filter(FAILED).label("failed"),
-    )
+    if interval is Interval.DAY:
+        flow = _daily_flow(connection, scope, group_by)
+    else:
+        flow = _hourly_flow(connection, scope, group_by)
     with_backlog = scope.instrument_id is None and group_by is not GroupBy.INSTRUMENT
     backlog: dict[Any, int] = {}
     if with_backlog:
+        group = null() if group_by is None else _group(Result, group_by)
         query = select(group.label("place"), func.count().label("tests"))
         rows = connection.execute(
             query.where(*_open_at(scope.since), *_in_scope(scope)).group_by("place")
@@ -266,9 +301,7 @@ def throughput(
         waiting = backlog.get(key, 0)
         points_of_group = []
         for start in starts:
-            came, went = arrived.get((key, start)), ended.get((key, start))
-            new = came.tests if came else 0
-            completed, failed = (went.completed, went.failed) if went else (0, 0)
+            new, completed, failed = flow.get((key, start), (0, 0, 0))
             waiting += new - completed - failed
             points_of_group.append(
                 ThroughputPoint(
@@ -283,46 +316,85 @@ def throughput(
     return Throughput(period=scope.period, series=series)
 
 
+# Arrived, completed and failed tests, by group and start of the interval.
+Flow = dict[tuple[int | None, datetime], tuple[int, int, int]]
+
+
+def _daily_flow(connection: Connection, scope: Scope, group_by: GroupBy | None) -> Flow:
+    group = null() if group_by is None else _group(DailyTests, group_by)
+    rows = connection.execute(
+        select(
+            group.label("place"),
+            DailyTests.day,
+            func.sum(DailyTests.arrived),
+            func.sum(DailyTests.completed),
+            func.sum(DailyTests.failed),
+        )
+        .where(*_on_days(scope))
+        .group_by("place", DailyTests.day)
+    )
+    return {
+        (place, datetime.combine(day, time(), UTC)): (arrived, completed, failed)
+        for place, day, arrived, completed, failed in rows
+    }
+
+
+def _hourly_flow(connection: Connection, scope: Scope, group_by: GroupBy | None) -> Flow:
+    group = null() if group_by is None else _group(Result, group_by)
+
+    def per_hour(moment: Any, *counts: Any) -> dict[Any, Any]:
+        start = func.date_trunc(literal_column("'hour'"), moment).label("start")
+        rows = connection.execute(
+            select(group.label("place"), start, *counts)
+            .where(*_during(scope, moment))
+            .group_by("place", "start")
+        )
+        return {(place, start): tuple(numbers) for place, start, *numbers in rows}
+
+    arrived = per_hour(Result.arrived_at, func.count())
+    ended = per_hour(
+        Result.completed_at, func.count().filter(COMPLETED), func.count().filter(FAILED)
+    )
+    return {
+        key: (*arrived.get(key, (0,)), *ended.get(key, (0, 0))) for key in arrived.keys() | ended
+    }
+
+
 # Turnaround
 
 
 def turnaround_times(connection: Connection, scope: Scope, group_by: GroupBy) -> TurnaroundTimes:
     names = _names(connection, group_by, scope)
-    group = GROUPS[group_by][0]
-    completed = [COMPLETED, *_during(scope, Result.completed_at)]
     rows = connection.execute(
         select(
-            group.label("place"),
-            func.count().label("tests"),
-            *_distribution_columns("turnaround", TURNAROUND),
-            *_distribution_columns("waiting", _minutes(Result.arrived_at, Result.started_at)),
-            *_distribution_columns("processing", _minutes(Result.started_at, Result.completed_at)),
+            _group(Result, group_by).label("place"),
+            _packed(TURNAROUND, WAITING).label("seconds"),
         )
-        .where(*completed)
-        .group_by(func.grouping_sets(tuple_(), tuple_(group)))
-    ).all()
-    found = {row.place: row for row in rows}
+        .where(COMPLETED, *_during(scope, Result.completed_at))
+        .group_by("place")
+    )
+    found = {row.place: _unpacked(row.seconds, 2) for row in rows}
+    nothing = _unpacked(None, 2)
+    everything = np.concatenate([nothing, *found.values()], axis=1)
 
-    def describe(key: int | None, name: str | None) -> TurnaroundGroup:
-        row = found.get(key)
-        nothing = Distribution(mean=None, median=None, p95=None)
+    def describe(name: str | None, seconds: Seconds) -> TurnaroundGroup:
+        turnaround, waiting = seconds
         return TurnaroundGroup(
             group=name,
-            tests=row.tests if row else 0,
-            turnaround_minutes=_distribution(row, "turnaround") if row else nothing,
-            waiting_minutes=_distribution(row, "waiting") if row else nothing,
-            processing_minutes=_distribution(row, "processing") if row else nothing,
+            tests=turnaround.size,
+            turnaround_minutes=_distribution(turnaround),
+            waiting_minutes=_distribution(waiting),
+            processing_minutes=_distribution(turnaround - waiting),
         )
 
-    position = func.width_bucket(TURNAROUND, cast(array(BINS), ARRAY(Double)))
-    counts = connection.execute(select(position, func.count()).where(*completed).group_by(position))
-    bins = {row[0]: row[1] for row in counts}
+    edges = [minutes * 60 for minutes in BINS]
+    bins = np.bincount(np.searchsorted(edges, everything[0], side="right"), minlength=len(BINS) + 1)
     return TurnaroundTimes(
         period=scope.period,
-        overall=describe(None, None),
-        groups=[describe(key, name) for key, name in names.items()],
+        overall=describe(None, everything),
+        groups=[describe(name, found.get(key, nothing)) for key, name in names.items()],
         histogram=[
-            TurnaroundBin(from_minutes=low, to_minutes=high, tests=bins.get(n, 0))
+            TurnaroundBin(from_minutes=low, to_minutes=high, tests=int(bins[n]))
             for n, (low, high) in enumerate(zip(BINS, (*BINS[1:], None), strict=True), 1)
         ],
     )
@@ -346,15 +418,26 @@ def _instruments_in_scope(scope: Scope) -> list[ColumnElement[bool]]:
     return conditions
 
 
-def _busy_minutes(
-    connection: Connection, scope: Scope, instruments: list[int] | None = None
-) -> dict[int, float]:
+def _busy_seconds(connection: Connection, scope: Scope) -> dict[int, float]:
     """Time with at least one test running, by instrument.
 
     An instrument can run several tests at once, so their durations cannot be added up. Their
     time ranges are merged instead, after cutting them to the period. A test that is still
     running is left out, because how long it will take is not known.
     """
+    if scope.test_ids is None:
+        day = InstrumentDay.day
+        query = (
+            select(InstrumentDay.instrument_id, func.sum(InstrumentDay.busy_seconds))
+            .join(Instrument, Instrument.id == InstrumentDay.instrument_id)
+            .where(
+                day >= scope.since.date(), day < scope.until.date(), *_instruments_in_scope(scope)
+            )
+            .group_by(InstrumentDay.instrument_id)
+        )
+        return {row[0]: row[1] for row in connection.execute(query)}
+
+    # The totals per day know when an instrument was busy, but not with which tests.
     run = func.tstzrange(
         func.greatest(Result.started_at, scope.since), func.least(Result.completed_at, scope.until)
     )
@@ -369,13 +452,12 @@ def _busy_minutes(
         )
         .group_by(Result.instrument_id)
     )
-    if instruments is not None:
-        merged = merged.where(Result.instrument_id.in_(instruments))
     parts = merged.subquery()
     part = func.unnest(parts.c.runs).table_valued("run").render_derived()
-    minutes = func.sum(_minutes(func.lower(part.c.run), func.upper(part.c.run)))
+    # Adding up intervals is exact. The sum of floats would depend on the order of the rows.
+    duration = _seconds(func.sum(func.upper(part.c.run) - func.lower(part.c.run)))
     query = (
-        select(parts.c.instrument_id, minutes)
+        select(parts.c.instrument_id, duration)
         .join_from(parts, part, true())
         .group_by(parts.c.instrument_id)
     )
@@ -384,32 +466,26 @@ def _busy_minutes(
 
 def utilization(connection: Connection, scope: Scope, limit: int, after: int | None) -> Utilization:
     rows, next_after = instrument_page(connection, _instruments_in_scope(scope), limit, after)
-    ids = [row.id for row in rows]
-    busy = _busy_minutes(connection, scope, ids)
-    counts = {
-        row.instrument_id: row
-        for row in connection.execute(
-            select(
-                Result.instrument_id,
-                func.count().filter(COMPLETED).label("completed"),
-                func.count().filter(FAILED).label("failed"),
-            )
-            .where(Result.instrument_id.in_(ids), *_during(scope, Result.completed_at))
-            .group_by(Result.instrument_id)
+    busy = _busy_seconds(connection, scope)
+    ended = connection.execute(
+        select(
+            DailyTests.instrument_id, func.sum(DailyTests.completed), func.sum(DailyTests.failed)
         )
-    }
+        .where(DailyTests.instrument_id.in_([row.id for row in rows]), *_on_days(scope))
+        .group_by(DailyTests.instrument_id)
+    )
+    counts = {instrument: (completed, failed) for instrument, completed, failed in ended}
     items = []
     for row in rows:
-        count = counts.get(row.id)
-        completed, failed = (count.completed, count.failed) if count else (0, 0)
-        minutes = busy.get(row.id, 0.0)
+        completed, failed = counts.get(row.id, (0, 0))
+        seconds = busy.get(row.id, 0.0)
         items.append(
             InstrumentUtilization(
                 instrument=row.code,
                 laboratory=row.laboratory,
                 department=row.department,
-                busy_minutes=round(minutes, 1),
-                utilization=round(minutes / scope.days / 1440, 4),
+                busy_minutes=round(seconds / 60, 1),
+                utilization=round(seconds / scope.days / 86400, 4),
                 completed=completed,
                 failed=failed,
                 error_rate=_rate(failed, completed + failed),
@@ -488,19 +564,14 @@ def _rejected_in(connection: Connection, scope: Scope) -> int:
 
 
 def data_quality(connection: Connection, scope: Scope) -> DataQuality:
-    def by_day(moment: Any) -> Any:
-        return cast(moment, Date).label("day")
-
-    per_day = connection.execute(
-        select(by_day(Result.arrived_at), func.count())
-        .where(*_during(scope, Result.arrived_at))
-        .group_by("day")
-    )
-    accepted = {row[0]: row[1] for row in per_day}
+    flow = _daily_flow(connection, scope, None)
+    accepted = {start.date(): arrived for (_, start), (arrived, _, _) in flow.items()}
     rejected: Counter[Any] = Counter()
     reasons: Counter[str] = Counter()
     for day, reason, count in connection.execute(
-        select(by_day(RejectedRecord.occurred_at), RejectedRecord.reason, func.count())
+        select(
+            cast(RejectedRecord.occurred_at, Date).label("day"), RejectedRecord.reason, func.count()
+        )
         .where(*_rejected(scope))
         .group_by("day", RejectedRecord.reason)
     ):

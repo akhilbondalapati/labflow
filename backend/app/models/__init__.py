@@ -21,16 +21,19 @@ from app.models.reference import (
     UnitConversion,
 )
 from app.models.results import InstrumentStatus, ProcessingStatus, QcStatus, Sample, TestResult
+from app.models.totals import DailyTests, InstrumentDay
 
 __all__ = [
     "Base",
     "Category",
+    "DailyTests",
     "Department",
     "DetectedAnomaly",
     "ForecastRun",
     "ForecastSeries",
     "IngestionRun",
     "Instrument",
+    "InstrumentDay",
     "InstrumentStatus",
     "Laboratory",
     "Measure",

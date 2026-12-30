@@ -104,6 +104,15 @@ class World:
                 "target_date": date(2026, 3, 3) + timedelta(days=n), "predicted": 100,
                 "lower": 80, "upper": 120,
             },
+            "daily_tests": {
+                "day": date(2026, 4, 1) + timedelta(days=n), **place, "instrument_id": None,
+                "test_definition_id": i["test_definition"], "arrived": 3, "completed": 1,
+                "failed": 0,
+            },
+            "instrument_days": {
+                "day": date(2026, 4, 1) + timedelta(days=n), "instrument_id": i["instrument"],
+                "busy_seconds": 60.5,
+            },
         }  # fmt: skip
         return rows[table]
 
@@ -111,7 +120,7 @@ class World:
 def add(db: Connection, table: str, values: Values) -> int | None:
     result = db.execute(insert(TABLES[table]).values(values))
     key = result.inserted_primary_key
-    return int(key[0]) if key is not None else None
+    return int(key[0]) if key is not None and "id" in TABLES[table].c else None
 
 
 @pytest.fixture
@@ -202,6 +211,9 @@ CHECKS: list[tuple[str, str, Values]] = [
     ("measure_known", "forecast_series", {"measure": "patients"}),
     ("instrument_has_a_place", "forecast_series", {"laboratory_id": None}),
     ("history_not_negative", "forecast_series", {"history_days": -1}),
+    ("counts_not_negative", "daily_tests", {"completed": -1}),
+    ("fits_into_a_day", "instrument_days", {"busy_seconds": 86_401}),
+    ("fits_into_a_day", "instrument_days", {"busy_seconds": -1}),
 ]  # fmt: skip
 
 # Two rows that share only these columns must collide.
@@ -221,6 +233,9 @@ UNIQUES: dict[str, tuple[str, tuple[str, ...]]] = {
     "uq_detected_anomalies_finding": ("detected_anomalies", ("detected_at",)),
     "uq_forecast_series_scope": ("forecast_series", ("run_id", "measure", "test_category")),
     "pk_workload_forecasts": ("workload_forecasts", ("series_id", "target_date")),
+    # Here too, tests that wait for an instrument belong together.
+    "uq_daily_tests_place": ("daily_tests", ("day",)),
+    "pk_instrument_days": ("instrument_days", ("day", "instrument_id")),
 }  # fmt: skip
 
 # Each part exists on its own, but they do not belong together.

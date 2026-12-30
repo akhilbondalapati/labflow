@@ -11,7 +11,7 @@ from sqlalchemy import Connection, Engine, func, select
 
 from app.analytics import GroupBy, Interval, Scope
 from app.core.errors import InvalidQueryError
-from app.models import Department, Instrument, Laboratory, Sample, TestDefinition
+from app.models import DailyTests, Department, Instrument, Laboratory, TestDefinition
 from app.models.analysis import Category, Measure, Severity
 from app.models.ingestion import RunStatus
 from app.schemas.common import Period
@@ -140,9 +140,9 @@ def midnight(day: date) -> datetime:
 
 
 def data_period(connection: Connection) -> Period | None:
-    row = connection.execute(select(func.min(Sample.arrived_at), func.max(Sample.arrived_at))).one()
-    first, last = row
-    return Period(start_date=first.date(), end_date=last.date()) if first else None
+    days = select(func.min(DailyTests.day), func.max(DailyTests.day)).where(DailyTests.arrived > 0)
+    first, last = connection.execute(days).one()
+    return Period(start_date=first, end_date=last) if first else None
 
 
 def _id_of(connection: Connection, name: str, model: Any, column: Any, code: str | None) -> Any:
