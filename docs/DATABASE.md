@@ -21,7 +21,10 @@ erDiagram
     ingestion_runs ||--o{ test_results : loaded
     ingestion_runs ||--o{ rejected_records : refused
     model_versions ||--o{ detected_anomalies : raised
-    model_versions ||--o{ workload_forecasts : predicted
+    model_versions ||--o{ forecast_runs : "is used by"
+    forecast_runs ||--o{ forecast_series : covers
+    forecast_series ||--o{ workload_forecasts : "day by day"
+    instruments |o--o{ forecast_series : concerns
     instruments |o--o{ detected_anomalies : concerns
 ```
 
@@ -30,7 +33,7 @@ erDiagram
 | Reference | `laboratories`, `departments`, `instruments`, `reagent_batches`, `test_definitions`, `unit_conversions` | What exists |
 | Results | `samples`, `test_results` | What happened. These are the large tables |
 | Ingestion | `ingestion_runs`, `rejected_records` | Where data came from, and what was refused |
-| Analysis | `model_versions`, `detected_anomalies`, `workload_forecasts` | What the models concluded |
+| Analysis | `model_versions`, `detected_anomalies`, `forecast_runs`, `forecast_series`, `workload_forecasts` | What the models concluded |
 
 The specification suggests three more tables, which were left out on purpose:
 

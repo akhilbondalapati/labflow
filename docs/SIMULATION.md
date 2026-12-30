@@ -130,5 +130,6 @@ The file has 189,202 rows. A correct pipeline accepts 183,381, rejects 4,256 and
 - **Forecasting is easier than in reality.** Predicting each day from the same weekday a week
   earlier already gives a mean error of about 8% for total volume and 12 to 14% for one
   laboratory. The 15% target alone proves little, so a model must beat that baseline.
+  [FORECASTING.md](FORECASTING.md#results) compares nine methods with it.
 - **Good scores show that the methods work on this simulator**, not that they would work in
   a real laboratory.

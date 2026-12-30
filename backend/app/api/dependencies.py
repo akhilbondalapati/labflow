@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
+from enum import StrEnum
 from typing import Annotated, Any, Self
 
 from fastapi import Depends, Request
@@ -11,7 +12,7 @@ from sqlalchemy import Connection, Engine, func, select
 from app.analytics import GroupBy, Interval, Scope
 from app.core.errors import InvalidQueryError
 from app.models import Department, Instrument, Laboratory, Sample, TestDefinition
-from app.models.analysis import Category, Severity
+from app.models.analysis import Category, Measure, Severity
 from app.models.ingestion import RunStatus
 from app.schemas.common import Period
 
@@ -114,6 +115,26 @@ class AnomalyQuery(ListQuery):
     end_date: Day | None = Field(None, description="Last UTC day of detection, included")
 
 
+class ForecastGroupBy(StrEnum):
+    LABORATORY = "laboratory"
+    DEPARTMENT = "department"
+    INSTRUMENT = "instrument"
+    TEST_CATEGORY = "test_category"
+
+
+class ForecastQuery(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    laboratory: Code | None = Field(None, examples=["LAB-01"])
+    department: Code | None = Field(None, examples=["hematology"])
+    instrument: Code | None = Field(None, examples=["LAB-01-HEM-01"])
+    test_category: Code | None = Field(None, examples=["Electrolytes"])
+    measure: Measure = Field(
+        Measure.TESTS, description="samples are not forecast by instrument or test category"
+    )
+    group_by: ForecastGroupBy | None = None
+
+
 def midnight(day: date) -> datetime:
     return datetime(day.year, day.month, day.day, tzinfo=UTC)
 
@@ -149,6 +170,15 @@ def instrument_id(connection: Connection, code: str | None) -> int | None:
     return found
 
 
+def test_category_ids(connection: Connection, category: str) -> tuple[int, ...]:
+    tests = tuple(
+        connection.scalars(select(TestDefinition.id).where(TestDefinition.category == category))
+    )
+    if not tests:
+        raise InvalidQueryError("test_category", "unknown test category")
+    return tests
+
+
 def build_scope(connection: Connection, query: PlaceQuery) -> Scope:
     end = query.end_date
     if end is None:
@@ -161,11 +191,7 @@ def build_scope(connection: Connection, query: PlaceQuery) -> Scope:
         raise InvalidQueryError("start_date", f"a period may have at most {MAX_DAYS} days")
 
     category = query.test_category if isinstance(query, AnalyticsQuery) else None
-    tests = None
-    if category is not None:
-        wanted = select(TestDefinition.id).where(TestDefinition.category == category)
-        if not (tests := tuple(connection.scalars(wanted))):
-            raise InvalidQueryError("test_category", "unknown test category")
+    tests = None if category is None else test_category_ids(connection, category)
     return Scope(
         since=midnight(start),
         until=midnight(end + timedelta(days=1)),

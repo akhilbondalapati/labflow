@@ -33,7 +33,13 @@ Built so far:
   ahead. On ten synthetic datasets that were kept aside, the F1 score is 0.79, against 0.61 for the
   best Isolation Forest and 0.52 for a z-score. The target was 0.90. See [the guide](docs/ANOMALY_DETECTION.md).
 
-Forecasts and the dashboard are not built yet. [DEVELOPMENT.md](DEVELOPMENT.md) has the
+- **Workload forecasts:** the next seven days for every laboratory, department, instrument and test
+  category, each with a 90% interval. On ten synthetic datasets that were kept aside, the error of the
+  daily total is 5.4% (MAPE), and 24% smaller than that of repeating last week. SARIMA, Holt-Winters and
+  gradient boosting were no better on ordinary data, so the simple method is used. See
+  [the guide](docs/FORECASTING.md).
+
+The dashboard is not built yet. [DEVELOPMENT.md](DEVELOPMENT.md) has the
 roadmap.
 
 ## Run it
@@ -58,11 +64,13 @@ Ports can be changed in `.env`. `make down` stops everything and keeps the data.
 ```bash
 make data
 make ingest
+make detect
+make forecast
 ```
 
 The first command writes about 189,000 synthetic records to `data/default/source`. The same
 seed always gives the same file. The second loads them into the running database and reports
-what was accepted and rejected. Both need [uv](https://docs.astral.sh/uv/).
+what was accepted and rejected. The others look for anomalies and forecast the next week. All of them need [uv](https://docs.astral.sh/uv/).
 
 ## Develop
 
@@ -93,6 +101,7 @@ lists the other commands.
 - [Ingestion: validation, duplicates, interruptions and speed](docs/INGESTION.md)
 - [API: endpoints and what each metric means](docs/API.md)
 - [Anomaly detection: methods, alerts and evaluation](docs/ANOMALY_DETECTION.md)
+- [Forecasting: method, intervals and evaluation](docs/FORECASTING.md)
 - [Synthetic data: design and assumptions](docs/SIMULATION.md)
 - [Decision records](docs/adr)
 - [Development log and roadmap](DEVELOPMENT.md)
