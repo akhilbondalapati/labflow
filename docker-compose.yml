@@ -60,8 +60,9 @@ services:
     volumes: ["uploads:/var/lib/labflow/uploads"]
     depends_on:
       migrate: { condition: service_completed_successfully }
-    # The check of the image asks a web server. This process has none and ends if it breaks.
-    healthcheck: { disable: true }
+    # The check of the image asks a web server, and this process has none. It ends if it breaks, so it
+    # is enough that it exists. Without any check, older versions of Compose refuse `up --wait`.
+    healthcheck: { test: ["CMD-SHELL", "kill -0 1"], interval: 5s, timeout: 3s, retries: 3 }
     restart: on-failure
     develop:
       watch:
