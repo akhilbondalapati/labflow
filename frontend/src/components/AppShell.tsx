@@ -1,11 +1,13 @@
+import { Suspense } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 
-import { PLACE_PAGES, PAGES } from '../pages/pages'
+import { hasFilters, PAGES } from '../pages/pages'
+import { Loading } from './Notice'
 
 export function AppShell() {
   const { pathname, search } = useLocation()
   // The filters come along from one page to the next.
-  const kept = PLACE_PAGES.includes(pathname) ? search : ''
+  const kept = hasFilters(pathname) ? search : ''
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
       <a
@@ -24,8 +26,8 @@ export function AppShell() {
             {PAGES.map(({ path, name }) => (
               <li key={path}>
                 <NavLink
-                  end
-                  to={{ pathname: path, search: PLACE_PAGES.includes(path) ? kept : '' }}
+                  end={path === '/'}
+                  to={{ pathname: path, search: hasFilters(path) ? kept : '' }}
                   className="block rounded-md px-3 py-2 text-sm text-muted hover:bg-canvas hover:text-ink aria-[current=page]:bg-accent-soft aria-[current=page]:font-medium aria-[current=page]:text-accent"
                 >
                   {name}
@@ -37,7 +39,9 @@ export function AppShell() {
       </header>
       <div className="flex min-w-0 flex-1 flex-col">
         <main id="content" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 outline-none sm:px-6">
-          <Outlet />
+          <Suspense fallback={<Loading label="the page" className="h-96" />}>
+            <Outlet />
+          </Suspense>
         </main>
         <footer className="mx-auto w-full max-w-7xl px-4 py-5 text-sm text-muted sm:px-6">
           Synthetic data only. Not clinically validated.

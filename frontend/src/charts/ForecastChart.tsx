@@ -3,6 +3,7 @@ import {
   CartesianGrid,
   ComposedChart,
   Line,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -20,7 +21,18 @@ const SERIES: Series[] = [
   { key: 'predicted', name: 'Forecast', color: 'var(--color-series-2)' },
 ]
 
-export function ForecastChart({ days, coverage }: { days: Day[]; coverage: string }) {
+interface Props {
+  days: Day[]
+  coverage: string
+  /** The last day that the forecast knew. */
+  knownUntil?: string | undefined
+  title?: string
+  height?: number
+}
+
+export function ForecastChart(props: Props) {
+  const { days, coverage, knownUntil, height = 240 } = props
+  const { title = 'Tests per day, actual and forecast' } = props
   const data = days.map((d) => ({ ...d, range: [d.lower, d.upper] }))
   return (
     <>
@@ -29,9 +41,15 @@ export function ForecastChart({ days, coverage }: { days: Day[]; coverage: strin
           <span aria-hidden className="h-3 w-4 rounded-sm bg-series-2/20" />
           {coverage} interval
         </li>
+        {knownUntil && (
+          <li className="flex items-center gap-1.5">
+            <span aria-hidden className="h-3.5 border-l-2 border-dashed border-muted" />
+            Data ends
+          </li>
+        )}
       </Legend>
-      <ResponsiveContainer width="100%" height={240}>
-        <ComposedChart data={data} margin={margin} title="Tests per day, actual and forecast">
+      <ResponsiveContainer width="100%" height={height}>
+        <ComposedChart data={data} margin={margin} title={title}>
           <CartesianGrid vertical={false} stroke="var(--color-grid)" />
           <XAxis dataKey="date" {...axis} tickFormatter={day} minTickGap={28} />
           <YAxis {...yAxis} tickFormatter={count} allowDecimals={false} />
@@ -45,6 +63,14 @@ export function ForecastChart({ days, coverage }: { days: Day[]; coverage: strin
             cursor={{ stroke: 'var(--color-muted)', strokeWidth: 1 }}
             isAnimationActive={false}
           />
+          {knownUntil && (
+            <ReferenceLine
+              x={knownUntil}
+              stroke="var(--color-muted)"
+              strokeWidth={1.5}
+              strokeDasharray="4 4"
+            />
+          )}
           <Area
             dataKey="range"
             fill="var(--color-series-2)"

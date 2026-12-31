@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 
 import { change, choices, type Filters, periodOf, previousPeriod, readFilters, writeFilters } from '../src/filters/filters'
-import { forecastPlace } from '../src/pages/operations/Forecast'
+import { forecastPlace } from '../src/lib/forecasts'
 import { instruments, options } from './api'
 
 const data = { start_date: '2026-01-01', end_date: '2026-06-29' }
