@@ -178,12 +178,18 @@ def load(connection: Connection) -> Observations | None:
         select(TestDefinition.id, TestDefinition.code).order_by(TestDefinition.id)
     ).all()
 
-    rejected_laboratory, rejected_department, rejected = _columns(
-        connection,
+    # Whoever corrects some rows sends the others again with them. Those did not go wrong twice, so
+    # a row counts only in the first file that had it.
+    first_run = func.min(RejectedRecord.ingestion_run_id).over(
+        partition_by=func.md5(RejectedRecord.raw)
+    )
+    bad = (
         select(
+            RejectedRecord.id,
             RejectedRecord.laboratory_id,
             RejectedRecord.department_id,
-            _epoch(RejectedRecord.occurred_at),
+            _epoch(RejectedRecord.occurred_at).label("occurred"),
+            (RejectedRecord.ingestion_run_id == first_run).label("first"),
         )
         .where(
             RejectedRecord.ingestion_run_id.in_(deciding_runs()),
@@ -191,7 +197,13 @@ def load(connection: Connection) -> Observations | None:
             RejectedRecord.department_id.is_not(None),
             RejectedRecord.occurred_at.is_not(None),
         )
-        .order_by(RejectedRecord.id),
+        .subquery()
+    )
+    rejected_laboratory, rejected_department, rejected = _columns(
+        connection,
+        select(bad.c.laboratory_id, bad.c.department_id, bad.c.occurred)
+        .where(bad.c.first)
+        .order_by(bad.c.id),
     )
     observations = Observations(
         origin=datetime.fromtimestamp(first, UTC),

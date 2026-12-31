@@ -117,6 +117,22 @@ def test_running_again_changes_nothing(engine: Engine) -> None:
     assert stored(engine) == before
 
 
+@pytest.mark.usefixtures("history")
+def test_sending_rejected_rows_again_is_not_an_anomaly(
+    engine: Engine, days: list[Path], tmp_path: Path
+) -> None:
+    """Someone corrects a few rows and sends everything once more, as one file."""
+    header, *_ = days[0].read_bytes().splitlines(keepends=True)
+    rows = [row for day in days for row in day.read_bytes().splitlines(keepends=True)[1:]]
+    repeated = tmp_path / "everything.csv"
+    repeated.write_bytes(header + b"".join(rows))
+    before = stored(engine)
+    (result,) = ingest(engine, [repeated])
+    assert result.rejected > 100
+    assert run_detection(engine, CONFIG).new == 0
+    assert stored(engine) == before
+
+
 def test_an_active_alert_is_closed_when_it_is_over(
     engine: Engine, history: tuple[Stored, Stored]
 ) -> None:
