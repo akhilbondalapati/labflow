@@ -30,3 +30,6 @@ class Settings(BaseSettings):
     # Shared by the API, which receives files, and the worker, which ingests and deletes them.
     upload_dir: Path = Path("../data/uploads")
     max_upload_mb: int = Field(default=250, ge=1)
+
+    # Saved benchmark results, which are part of the repository and not of the database.
+    results_dir: Path = Path("../benchmarks/results")

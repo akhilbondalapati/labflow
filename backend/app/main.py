@@ -7,12 +7,13 @@ from typing import Any
 from fastapi import FastAPI
 
 from app import __version__
-from app.api import analytics, anomalies, forecasts, health, records, uploads
+from app.api import analytics, anomalies, forecasts, health, performance, records, uploads
 from app.core.config import Settings
 from app.core.database import build_engine
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
-from app.core.middleware import RequestContextMiddleware
+from app.core.middleware import API_PREFIX, RequestContextMiddleware
+from app.core.response_times import RecentRequests
 from app.schemas.errors import ErrorResponse
 
 
@@ -35,13 +36,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.engine = engine
-    app.add_middleware(RequestContextMiddleware)
+    app.state.recent_requests = RecentRequests()
+    app.add_middleware(RequestContextMiddleware, recent=app.state.recent_requests)
     register_error_handlers(app)
     app.include_router(health.router)
     unavailable: dict[int | str, dict[str, Any]] = {503: {"model": ErrorResponse}}
     routers = (
-        analytics.router, anomalies.router, forecasts.router, records.router, uploads.router
+        analytics.router, anomalies.router, forecasts.router, records.router, uploads.router,
+        performance.router,
     )  # fmt: skip
     for router in routers:
-        app.include_router(router, prefix="/api/v1", responses=unavailable)
+        app.include_router(router, prefix=API_PREFIX, responses=unavailable)
     return app

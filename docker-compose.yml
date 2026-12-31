@@ -25,7 +25,10 @@ services:
 
   # Runs once per start: updates the schema, creates the API's restricted role, and exits.
   migrate:
-    build: ./backend
+    build: &backend
+      context: ./backend
+      # The page about performance shows them. They are outside the folder of the backend.
+      additional_contexts: { results: ./benchmarks/results }
     command: ["python", "-m", "app.migrate"]
     environment:
       LABFLOW_MIGRATION_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-labflow}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-labflow}
@@ -34,7 +37,7 @@ services:
       db: { condition: service_healthy }
 
   api:
-    build: ./backend
+    build: *backend
     environment:
       LABFLOW_DATABASE_URL: *api-database
       LABFLOW_ENVIRONMENT: ${LABFLOW_ENVIRONMENT:-development}
@@ -52,7 +55,7 @@ services:
 
   # Ingests uploaded files, so that this does not slow down the API.
   worker:
-    build: ./backend
+    build: *backend
     command: ["python", "-m", "app.worker"]
     environment:
       LABFLOW_DATABASE_URL: *api-database

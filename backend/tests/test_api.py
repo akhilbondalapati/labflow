@@ -231,6 +231,9 @@ def test_every_list_is_paged_and_bounded(app: FastAPI) -> None:
         "AnomalyDetail": "MAX_RELATED, and one number for each hour of one alert",
         "Forecasts": "the catalog, and 35 days for each place",
         "ForecastEvaluation": "the known measures and levels",
+        "Benchmarks": "the results that belong to this version",
+        "DatabaseFigures": "the tables",
+        "ResponseTimes": "the endpoints",
     }
     document = app.openapi()
     for path, methods in document["paths"].items():
