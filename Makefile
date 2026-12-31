@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down watch logs dev-api dev-worker dev-web migrate data data-week data-million ingest detect forecast types benchmark benchmark-indexes benchmark-ingestion benchmark-api benchmark-anomalies benchmark-forecasts check lint test test-unit build
+.PHONY: help setup up down watch logs dev-api dev-worker dev-web migrate data data-week data-million ingest detect forecast types benchmark benchmark-indexes benchmark-ingestion benchmark-api benchmark-anomalies benchmark-forecasts charts check lint test test-unit build
 
 help: ## Show this help
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
@@ -89,6 +89,9 @@ benchmark-forecasts: ## Compare forecasting methods on ten datasets (about 3 min
 	docker compose up --detach --wait db
 	cd backend && OMP_NUM_THREADS=1 PYTHONPATH=.:../benchmarks uv run --env-file ../.env python \
 		../benchmarks/forecast_benchmark.py --out ../benchmarks/results/forecast_evaluation.json
+
+charts: ## Draw the charts of the documentation from the saved benchmark results
+	cd backend && PYTHONPATH=.:../benchmarks uv run python ../benchmarks/charts.py
 
 check: lint test build ## Run everything CI runs, except the container job
 

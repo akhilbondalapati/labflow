@@ -1,5 +1,8 @@
 """The benchmarks: what they make of their measurements, and what they record about a run."""
 
+from pathlib import Path
+
+import charts
 import environment
 import pytest
 from index_benchmark import CANDIDATES, chosen
@@ -63,3 +66,18 @@ def test_a_result_says_where_it_was_measured(database_url: str) -> None:
         "where", "cpu", "cpu_cores", "memory_gb", "operating_system", "docker", "postgresql",
         "python", "libraries", "settings", "commit", "power", "load_before",
     }  # fmt: skip
+
+
+def test_the_charts_of_the_documentation_show_the_saved_results() -> None:
+    """If this fails, run `make charts` after a benchmark."""
+    assert {path.stem for path in charts.CHARTS.iterdir()} == set(charts.FIGURES)
+    for name, (_, sources) in charts.FIGURES.items():
+        assert charts.fingerprint(sources) in (charts.CHARTS / f"{name}.svg").read_text(), name
+
+
+def test_the_same_results_always_give_the_same_charts(tmp_path: Path) -> None:
+    for attempt in ("one", "two"):
+        charts.draw(tmp_path / attempt)
+    for name in charts.FIGURES:
+        one, two = ((tmp_path / attempt / f"{name}.svg").read_text() for attempt in ("one", "two"))
+        assert one == two
