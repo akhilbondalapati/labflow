@@ -1,6 +1,7 @@
 """The pipeline against PostgreSQL, connected with the same restricted role as in production."""
 
 import json
+import time
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any
@@ -173,6 +174,33 @@ def test_a_folder_is_ingested_incrementally(db: Engine, tmp_path: Path) -> None:
     assert first.skipped
     assert counts(second) == (2, 2, 0, 0)
     assert query(db, "SELECT count(*) FROM test_results") == [(2,)]
+
+
+def test_small_batches_do_not_read_whole_tables(db: Engine, owner: Engine, tmp_path: Path) -> None:
+    """Statistics made while the tables are nearly empty used to slow down everything after."""
+
+    def rows(numbers: range) -> list[dict[str, str]]:
+        return [row(record_id=f"REC-{n}", sample_id=f"S-{n}") for n in numbers]
+
+    def tables() -> tuple[int, int]:
+        ((inserted, read),) = query(
+            owner,
+            "SELECT sum(n_tup_ins), sum(seq_tup_read) FROM pg_stat_user_tables"
+            " WHERE relname IN ('samples', 'test_results')",
+        )
+        return int(inserted), int(read)
+
+    load(db, tmp_path / "first.jsonl", rows(range(20)))
+    with owner.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
+        connection.execute(text("VACUUM ANALYZE samples, test_results"))
+    inserted, read = tables()
+    load(db, tmp_path / "second.jsonl", rows(range(20, 1020)), batch_size=50)
+    # The counters arrive when the ingestion's connection has ended.
+    deadline = time.monotonic() + 10
+    while tables()[0] < inserted + 2000 and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert tables()[0] == inserted + 2000
+    assert tables()[1] - read < 1000
 
 
 def test_ingesting_a_file_again_adds_nothing(db: Engine, source: Path) -> None:

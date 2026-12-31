@@ -2356,6 +2356,162 @@
           }
         }
       }
+    },
+    "/api/v1/performance/benchmarks": {
+      "get": {
+        "tags": [
+          "performance"
+        ],
+        "summary": "Get Benchmarks",
+        "description": "Saved results of the benchmarks, with the circumstances in which they were measured. They do\nnot come from this installation.",
+        "operationId": "get_benchmarks_api_v1_performance_benchmarks_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Benchmarks"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/performance/database": {
+      "get": {
+        "tags": [
+          "performance"
+        ],
+        "summary": "Get Database",
+        "description": "What is stored here, and how fast it was ingested.",
+        "operationId": "get_database_api_v1_performance_database_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatabaseFigures"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/performance/response-times": {
+      "get": {
+        "tags": [
+          "performance"
+        ],
+        "summary": "Get Response Times",
+        "description": "How long the latest requests to each endpoint took. Runs in the event loop, where the times\nare written, so that they cannot change while they are read.",
+        "operationId": "get_response_times_api_v1_performance_response_times_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseTimes"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2775,6 +2931,54 @@
         "title": "AnomalyPoint",
         "description": "What the detector saw at a full hour, looking back over the hours of its window."
       },
+      "ApiBenchmark": {
+        "properties": {
+          "measured_on": {
+            "$ref": "#/components/schemas/MeasuredOn"
+          },
+          "test_results": {
+            "type": "integer",
+            "title": "Test Results"
+          },
+          "target_p95_ms": {
+            "type": "number",
+            "title": "Target P95 Ms"
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/LoadScenario"
+            },
+            "type": "array",
+            "title": "Scenarios"
+          },
+          "first_answers": {
+            "items": {
+              "$ref": "#/components/schemas/Comparison"
+            },
+            "type": "array",
+            "title": "First Answers",
+            "description": "with and without data in memory"
+          },
+          "daily_totals": {
+            "items": {
+              "$ref": "#/components/schemas/Comparison"
+            },
+            "type": "array",
+            "title": "Daily Totals",
+            "description": "from all results, and as the API does it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "measured_on",
+          "test_results",
+          "target_p95_ms",
+          "scenarios",
+          "first_answers",
+          "daily_totals"
+        ],
+        "title": "ApiBenchmark"
+      },
       "Backlog": {
         "properties": {
           "as_of": {
@@ -2808,6 +3012,78 @@
         "title": "Backlog",
         "description": "Tests that had arrived but not ended at one moment."
       },
+      "Benchmarks": {
+        "properties": {
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/Goal"
+            },
+            "type": "array",
+            "title": "Goals"
+          },
+          "ingestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IngestionBenchmark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "api": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApiBenchmark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "indexes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IndexBenchmark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "detection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DetectionBenchmark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "forecasts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ForecastBenchmark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "goals",
+          "ingestion",
+          "api",
+          "indexes",
+          "detection",
+          "forecasts"
+        ],
+        "title": "Benchmarks",
+        "description": "Results of the benchmarks in the repository. A part is null if it was never measured."
+      },
       "Category": {
         "type": "string",
         "enum": [
@@ -2821,6 +3097,28 @@
           "instrument_outage"
         ],
         "title": "Category"
+      },
+      "Comparison": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "ways": {
+            "items": {
+              "$ref": "#/components/schemas/Way"
+            },
+            "type": "array",
+            "title": "Ways"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "ways"
+        ],
+        "title": "Comparison",
+        "description": "One question, answered in several ways."
       },
       "DailyQuality": {
         "properties": {
@@ -2930,6 +3228,108 @@
         ],
         "title": "DatabaseCheck"
       },
+      "DatabaseFigures": {
+        "properties": {
+          "database_bytes": {
+            "type": "integer",
+            "title": "Database Bytes"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/TableFigures"
+            },
+            "type": "array",
+            "title": "Tables"
+          },
+          "ingestion": {
+            "$ref": "#/components/schemas/IngestedSoFar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "database_bytes",
+          "tables",
+          "ingestion"
+        ],
+        "title": "DatabaseFigures"
+      },
+      "DetectionBenchmark": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "datasets": {
+            "type": "integer",
+            "title": "Datasets",
+            "description": "synthetic, and kept aside until everything was final"
+          },
+          "target_f1": {
+            "type": "number",
+            "title": "Target F1"
+          },
+          "methods": {
+            "items": {
+              "$ref": "#/components/schemas/DetectionMethod"
+            },
+            "type": "array",
+            "title": "Methods"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "datasets",
+          "target_f1",
+          "methods"
+        ],
+        "title": "DetectionBenchmark"
+      },
+      "DetectionMethod": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "in_use": {
+            "type": "boolean",
+            "title": "In Use"
+          },
+          "precision": {
+            "type": "number",
+            "title": "Precision"
+          },
+          "recall": {
+            "type": "number",
+            "title": "Recall"
+          },
+          "f1": {
+            "type": "number",
+            "title": "F1"
+          },
+          "f1_low": {
+            "type": "number",
+            "title": "F1 Low",
+            "description": "95% interval"
+          },
+          "f1_high": {
+            "type": "number",
+            "title": "F1 High"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "in_use",
+          "precision",
+          "recall",
+          "f1",
+          "f1_low",
+          "f1_high"
+        ],
+        "title": "DetectionMethod"
+      },
       "Detector": {
         "properties": {
           "name": {
@@ -3007,6 +3407,44 @@
         ],
         "title": "Distribution",
         "description": "Minutes. All null when there is nothing to measure."
+      },
+      "EndpointTimes": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "errors": {
+            "type": "integer",
+            "title": "Errors"
+          },
+          "p50_ms": {
+            "type": "number",
+            "title": "P50 Ms"
+          },
+          "p95_ms": {
+            "type": "number",
+            "title": "P95 Ms"
+          },
+          "p99_ms": {
+            "type": "number",
+            "title": "P99 Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "requests",
+          "errors",
+          "p50_ms",
+          "p95_ms",
+          "p99_ms"
+        ],
+        "title": "EndpointTimes"
       },
       "ErrorBody": {
         "properties": {
@@ -3150,6 +3588,38 @@
         "title": "FilterOptions",
         "description": "What the analytics can be filtered by. Instruments have their own list."
       },
+      "ForecastBenchmark": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "datasets": {
+            "type": "integer",
+            "title": "Datasets"
+          },
+          "target_mape": {
+            "type": "number",
+            "title": "Target Mape"
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastScenario"
+            },
+            "type": "array",
+            "title": "Scenarios"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "datasets",
+          "target_mape",
+          "scenarios"
+        ],
+        "title": "ForecastBenchmark"
+      },
       "ForecastDay": {
         "properties": {
           "date": {
@@ -3230,6 +3700,47 @@
         ],
         "title": "ForecastGroupBy"
       },
+      "ForecastMethod": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "in_use": {
+            "type": "boolean",
+            "title": "In Use"
+          },
+          "mape": {
+            "type": "number",
+            "title": "Mape",
+            "description": "of all samples per day, one to seven days ahead"
+          },
+          "mape_low": {
+            "type": "number",
+            "title": "Mape Low",
+            "description": "95% interval"
+          },
+          "mape_high": {
+            "type": "number",
+            "title": "Mape High"
+          },
+          "relative_error": {
+            "type": "number",
+            "title": "Relative Error",
+            "description": "over all places, 1 is as good as last week"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "in_use",
+          "mape",
+          "mape_low",
+          "mape_high",
+          "relative_error"
+        ],
+        "title": "ForecastMethod"
+      },
       "ForecastRunInfo": {
         "properties": {
           "model": {
@@ -3283,6 +3794,27 @@
         ],
         "title": "ForecastRunInfo",
         "description": "Which method made the forecasts, when, and from which data."
+      },
+      "ForecastScenario": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "methods": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastMethod"
+            },
+            "type": "array",
+            "title": "Methods"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "methods"
+        ],
+        "title": "ForecastScenario"
       },
       "ForecastSeriesItem": {
         "properties": {
@@ -3384,6 +3916,47 @@
         ],
         "title": "Forecasts"
       },
+      "Goal": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "records_ingested",
+              "ingestion_speed",
+              "response_time",
+              "anomaly_f1",
+              "forecast_mape"
+            ],
+            "title": "Name"
+          },
+          "target": {
+            "type": "number",
+            "title": "Target"
+          },
+          "more_is_better": {
+            "type": "boolean",
+            "title": "More Is Better"
+          },
+          "measured": {
+            "type": "number",
+            "title": "Measured"
+          },
+          "met": {
+            "type": "boolean",
+            "title": "Met"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "target",
+          "more_is_better",
+          "measured",
+          "met"
+        ],
+        "title": "Goal",
+        "description": "A target that was set before anything was measured."
+      },
       "GroupBy": {
         "type": "string",
         "enum": [
@@ -3416,6 +3989,158 @@
           "environment"
         ],
         "title": "HealthResponse"
+      },
+      "IndexBenchmark": {
+        "properties": {
+          "measured_on": {
+            "$ref": "#/components/schemas/MeasuredOn"
+          },
+          "test_results": {
+            "type": "integer",
+            "title": "Test Results"
+          },
+          "queries": {
+            "items": {
+              "$ref": "#/components/schemas/IndexedQuery"
+            },
+            "type": "array",
+            "title": "Queries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "measured_on",
+          "test_results",
+          "queries"
+        ],
+        "title": "IndexBenchmark"
+      },
+      "IndexedQuery": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "without_index_ms": {
+            "type": "number",
+            "title": "Without Index Ms"
+          },
+          "index": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index",
+            "description": "null if the schema has none, because it helps too little"
+          },
+          "with_index_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "With Index Ms"
+          },
+          "index_mb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index Mb"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "without_index_ms",
+          "index",
+          "with_index_ms",
+          "index_mb"
+        ],
+        "title": "IndexedQuery"
+      },
+      "IngestedSoFar": {
+        "properties": {
+          "files": {
+            "type": "integer",
+            "title": "Files"
+          },
+          "records": {
+            "type": "integer",
+            "title": "Records"
+          },
+          "active_seconds": {
+            "type": "number",
+            "title": "Active Seconds"
+          },
+          "records_per_second": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Records Per Second"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files",
+          "records",
+          "active_seconds",
+          "records_per_second"
+        ],
+        "title": "IngestedSoFar",
+        "description": "All files that were ingested completely."
+      },
+      "IngestionBenchmark": {
+        "properties": {
+          "measured_on": {
+            "$ref": "#/components/schemas/MeasuredOn"
+          },
+          "file_sizes": {
+            "items": {
+              "$ref": "#/components/schemas/IngestionMeasurement"
+            },
+            "type": "array",
+            "title": "File Sizes"
+          },
+          "ways_of_writing": {
+            "items": {
+              "$ref": "#/components/schemas/IngestionMeasurement"
+            },
+            "type": "array",
+            "title": "Ways Of Writing"
+          },
+          "batch_sizes": {
+            "items": {
+              "$ref": "#/components/schemas/IngestionMeasurement"
+            },
+            "type": "array",
+            "title": "Batch Sizes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "measured_on",
+          "file_sizes",
+          "ways_of_writing",
+          "batch_sizes"
+        ],
+        "title": "IngestionBenchmark"
       },
       "IngestionJob": {
         "properties": {
@@ -3662,6 +4387,78 @@
         ],
         "title": "IngestionJobDetail"
       },
+      "IngestionMeasurement": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "records": {
+            "type": "integer",
+            "title": "Records"
+          },
+          "seconds": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Seconds",
+            "description": "every run, in the order in which they were made"
+          },
+          "records_per_second": {
+            "type": "integer",
+            "title": "Records Per Second"
+          },
+          "slowest": {
+            "type": "integer",
+            "title": "Slowest"
+          },
+          "fastest": {
+            "type": "integer",
+            "title": "Fastest"
+          },
+          "python_cpu_seconds": {
+            "type": "number",
+            "title": "Python Cpu Seconds"
+          },
+          "database_cpu_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Database Cpu Seconds"
+          },
+          "peak_memory_mb": {
+            "type": "integer",
+            "title": "Peak Memory Mb",
+            "description": "of the ingesting process, without PostgreSQL"
+          },
+          "stored_mb": {
+            "type": "number",
+            "title": "Stored Mb",
+            "description": "tables and indexes that grow with the data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "records",
+          "seconds",
+          "records_per_second",
+          "slowest",
+          "fastest",
+          "python_cpu_seconds",
+          "database_cpu_seconds",
+          "peak_memory_mb",
+          "stored_mb"
+        ],
+        "title": "IngestionMeasurement",
+        "description": "The same ingestion, repeated. Speeds are the median run and the two extremes."
+      },
       "InstrumentItem": {
         "properties": {
           "code": {
@@ -3857,6 +4654,43 @@
         ],
         "title": "LevelAccuracy"
       },
+      "LoadScenario": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "clients": {
+            "type": "integer",
+            "title": "Clients",
+            "description": "each sends its next request as soon as it has an answer"
+          },
+          "requests_per_second": {
+            "type": "number",
+            "title": "Requests Per Second"
+          },
+          "endpoints": {
+            "items": {
+              "$ref": "#/components/schemas/EndpointTimes"
+            },
+            "type": "array",
+            "title": "Endpoints"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "days",
+          "clients",
+          "requests_per_second",
+          "endpoints"
+        ],
+        "title": "LoadScenario"
+      },
       "Measure": {
         "type": "string",
         "enum": [
@@ -3865,6 +4699,79 @@
         ],
         "title": "Measure",
         "description": "What a workload forecast counts."
+      },
+      "MeasuredOn": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "where": {
+            "type": "string",
+            "title": "Where",
+            "description": "local or deployed, and what else was running"
+          },
+          "settings": {
+            "type": "string",
+            "title": "Settings"
+          },
+          "cpu": {
+            "type": "string",
+            "title": "Cpu"
+          },
+          "cpu_cores": {
+            "type": "integer",
+            "title": "Cpu Cores"
+          },
+          "memory_gb": {
+            "type": "integer",
+            "title": "Memory Gb"
+          },
+          "operating_system": {
+            "type": "string",
+            "title": "Operating System"
+          },
+          "docker": {
+            "type": "string",
+            "title": "Docker"
+          },
+          "postgresql": {
+            "type": "string",
+            "title": "Postgresql"
+          },
+          "python": {
+            "type": "string",
+            "title": "Python"
+          },
+          "commit": {
+            "type": "string",
+            "title": "Commit",
+            "description": "version of the code that was measured"
+          },
+          "power": {
+            "type": "string",
+            "title": "Power",
+            "description": "battery or mains, or empty if unknown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "where",
+          "settings",
+          "cpu",
+          "cpu_cores",
+          "memory_gb",
+          "operating_system",
+          "docker",
+          "postgresql",
+          "python",
+          "commit",
+          "power"
+        ],
+        "title": "MeasuredOn",
+        "description": "The circumstances of a benchmark. Without them, its numbers mean little."
       },
       "Overview": {
         "properties": {
@@ -4214,6 +5121,84 @@
         ],
         "title": "RejectionReason"
       },
+      "ResponseTimes": {
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since",
+            "description": "start of the process, which begins from nothing"
+          },
+          "kept": {
+            "type": "integer",
+            "title": "Kept",
+            "description": "at most this many of the latest requests count, per endpoint"
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/RouteTimes"
+            },
+            "type": "array",
+            "title": "Routes",
+            "description": "the slowest first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "since",
+          "kept",
+          "routes"
+        ],
+        "title": "ResponseTimes",
+        "description": "Measured inside this API process. The way to the browser is not included."
+      },
+      "RouteTimes": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "route": {
+            "type": "string",
+            "title": "Route",
+            "description": "without /api/v1",
+            "examples": [
+              "/samples/{code}"
+            ]
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "server_errors": {
+            "type": "integer",
+            "title": "Server Errors"
+          },
+          "p50_ms": {
+            "type": "number",
+            "title": "P50 Ms"
+          },
+          "p95_ms": {
+            "type": "number",
+            "title": "P95 Ms"
+          },
+          "p99_ms": {
+            "type": "number",
+            "title": "P99 Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "method",
+          "route",
+          "requests",
+          "server_errors",
+          "p50_ms",
+          "p95_ms",
+          "p99_ms"
+        ],
+        "title": "RouteTimes"
+      },
       "RunStatus": {
         "type": "string",
         "enum": [
@@ -4455,6 +5440,34 @@
           "high"
         ],
         "title": "Severity"
+      },
+      "TableFigures": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "table_bytes": {
+            "type": "integer",
+            "title": "Table Bytes"
+          },
+          "index_bytes": {
+            "type": "integer",
+            "title": "Index Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "rows",
+          "table_bytes",
+          "index_bytes"
+        ],
+        "title": "TableFigures"
       },
       "TestCategory": {
         "properties": {
@@ -4706,6 +5719,34 @@
           "period"
         ],
         "title": "Utilization"
+      },
+      "Way": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "median_ms": {
+            "type": "number",
+            "title": "Median Ms"
+          },
+          "min_ms": {
+            "type": "number",
+            "title": "Min Ms"
+          },
+          "max_ms": {
+            "type": "number",
+            "title": "Max Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "median_ms",
+          "min_ms",
+          "max_ms"
+        ],
+        "title": "Way"
       }
     }
   }

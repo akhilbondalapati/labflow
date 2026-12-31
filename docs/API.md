@@ -16,6 +16,9 @@ every parameter and response field.
 | `/forecasts/evaluation` | How accurate the forecasts are, for each kind of place |
 | `/instruments` | Instruments with their laboratory and department |
 | `/samples`, `/samples/{code}` | Samples, and one sample with all its tests |
+| `/performance/database` | How many rows each table has, its size, and how fast files were ingested |
+| `/performance/response-times` | How long the latest requests to each endpoint took |
+| `/performance/benchmarks` | Results of the benchmarks with their goals and conditions |
 | `/ingestion/jobs`, `/ingestion/jobs/{id}`, `/ingestion/jobs/{id}/errors` | Ingested files, one file, and its rejected rows |
 
 ```bash
@@ -104,6 +107,14 @@ Some of these are easy to get wrong:
   the answer, so that the rate is not trusted more than it deserves.
 - **An instrument or laboratory without any tests is listed with zeros.** An instrument that is
   down for a week should not disappear from the list.
+
+## Performance
+
+- **`/performance/response-times` covers up to 1,000 of the latest requests to each endpoint** since the API started, up to
+  the moment the answer is ready to be sent. The network and the browser are not included. A
+  restart begins again.
+- **`/performance/benchmarks` reads the files that were built into the image.** A part is null if its benchmark has no
+  valid result. [ADR 0016](adr/0016-benchmark-results.md) explains why these are files.
 
 ## Limits
 

@@ -4,6 +4,7 @@ export const PAGES = [
   { path: '/anomalies', name: 'Anomalies' },
   { path: '/forecasts', name: 'Forecasts' },
   { path: '/ingestion', name: 'Ingestion' },
+  { path: '/performance', name: 'Performance' },
   { path: '/system', name: 'System status' },
 ] as const
 

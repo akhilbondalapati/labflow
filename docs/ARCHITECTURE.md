@@ -55,7 +55,9 @@ process with the same image, does the rest. The table of runs is the queue
 [analytics.py](../backend/app/analytics.py) calculates every metric when it is asked for
 ([ADR 0009](adr/0009-metrics-on-request.md)). Counts per day and time in use come from totals that
 triggers keep up to date ([ADR 0013](adr/0013-daily-totals.md)), and everything else from the results
-themselves. [PERFORMANCE.md](PERFORMANCE.md) has the response times. The routes in
+themselves. [PERFORMANCE.md](PERFORMANCE.md) has the response times, and [BENCHMARKS.md](BENCHMARKS.md) all other measurements.
+Their results are files in the repository, which become part of the API's image
+([ADR 0016](adr/0016-benchmark-results.md)). The routes in
 [api/](../backend/app/api) check the parameters and never contain SQL for metrics.
 [API.md](API.md) defines the metrics and explains how the frontend's types are generated.
 

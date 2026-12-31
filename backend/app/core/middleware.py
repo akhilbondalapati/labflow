@@ -10,24 +10,27 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.errors import error_response
 from app.core.logging import request_id_var
+from app.core.response_times import RecentRequests
 
 logger = logging.getLogger("labflow.request")
 
+API_PREFIX = "/api/v1"
 REQUEST_ID_HEADER = "X-Request-ID"
 _VALID_REQUEST_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _PROBE_PATHS = frozenset({"/health", "/ready"})
 
 
 class RequestContextMiddleware:
-    """Assign a request ID, log each request once, and turn crashes into a 500 envelope.
+    """Assign a request ID, log and time each request once, and turn crashes into a 500 envelope.
 
     This is plain ASGI rather than BaseHTTPMiddleware so that streamed responses are not
     buffered. Crashes are handled here rather than in a FastAPI exception handler because
     Starlette runs the catch-all handler outside user middleware, which would lose the ID.
     """
 
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, recent: RecentRequests) -> None:
         self.app = app
+        self.recent = recent
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -57,7 +60,12 @@ class RequestContextMiddleware:
             response = error_response(500, "internal_error", "An unexpected error occurred.")
             await response(scope, receive, send_with_id)
         finally:
-            route = scope.get("route")
+            ms = (time.perf_counter() - started) * 1000
+            route = getattr(scope.get("route"), "path", None)
+            if route is not None and scope["path"].startswith(f"{API_PREFIX}/"):
+                endpoint = route.removeprefix(API_PREFIX)
+                failed = status is None or status >= 500
+                self.recent.add(scope["method"], endpoint, ms, failed)
             is_quiet = scope["path"] in _PROBE_PATHS and status is not None and status < 400
             logger.log(
                 logging.DEBUG if is_quiet else logging.INFO,
@@ -66,9 +74,9 @@ class RequestContextMiddleware:
                     "fields": {
                         "method": scope["method"],
                         "path": scope["path"],
-                        "route": getattr(route, "path", None),
+                        "route": route,
                         "status": status,
-                        "duration_ms": round((time.perf_counter() - started) * 1000, 2),
+                        "duration_ms": round(ms, 2),
                     }
                 },
             )

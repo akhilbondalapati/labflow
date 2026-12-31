@@ -75,17 +75,17 @@ Unique constraints bring their own indexes. Only three others exist. Each serves
 
 | Query | No index | Chosen index | Best B-tree tried |
 |---|---|---|---|
-| `daily_workload` | 29.1 ms | 6.8 ms, times | 1.8 ms, 40 MB |
-| `department_throughput` | 26.8 ms | 5.9 ms, times | 0.8 ms, 31 MB |
-| `turnaround_distribution` | 29.2 ms | 9.0 ms, times | 4.2 ms, 49 MB |
-| `instrument_run_times` | 29.4 ms | 6.3 ms, times | 1.5 ms, 31 MB |
-| `open_work` | 28.1 ms | 0.02 ms, open | same index |
-| `sample_detail` | 21.3 ms | 0.02 ms, sample (16 MB) | same index |
-| `rejections_by_day` | 2.9 ms | none | 0.6 ms, 0.5 MB |
-| `yearly_workload` | 274 ms | none | not used by PostgreSQL |
+| `daily_workload` | 30.4 ms | 7.9 ms, times | 2.0 ms, 40 MB |
+| `department_throughput` | 28.6 ms | 6.6 ms, times | 0.9 ms, 31 MB |
+| `turnaround_distribution` | 30.9 ms | 10.1 ms, times | 4.6 ms, 49 MB |
+| `instrument_run_times` | 31.1 ms | 6.9 ms, times | 1.2 ms, 31 MB |
+| `open_work` | 30.6 ms | 0.02 ms, open | same index |
+| `sample_detail` | 24.2 ms | 0.01 ms, sample (16 MB) | same index |
+| `rejections_by_day` | 1.4 ms | none | 0.6 ms, 0.5 MB |
+| `yearly_workload` | 222 ms | none | not used by PostgreSQL |
 
 Medians of nine runs over 1,031,367 results (a 132 MB table), using one laboratory and 30
-days where the query has filters. Measured on 2026-12-27 on an Apple M3 Pro, with PostgreSQL
+days where the query has filters. Measured on 2026-12-31 on an Apple M3 Pro, with PostgreSQL
 18.7 in Docker, default settings, a warm cache and one query at a time. Run
 `make benchmark-indexes` to repeat it. All alternatives are in
 [index_benchmark.json](../benchmarks/results/index_benchmark.json), dated in UTC.

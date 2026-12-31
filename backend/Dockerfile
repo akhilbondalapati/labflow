@@ -12,9 +12,11 @@ WORKDIR /srv
 COPY --from=build /srv/.venv .venv
 COPY app app
 COPY migrations migrations
+COPY --from=results *.json results/
 # A new volume that is mounted here takes over the owner of the folder.
 RUN install -d -o labflow /var/lib/labflow/uploads
-ENV PATH=/srv/.venv/bin:$PATH PYTHONUNBUFFERED=1 LABFLOW_UPLOAD_DIR=/var/lib/labflow/uploads
+ENV PATH=/srv/.venv/bin:$PATH PYTHONUNBUFFERED=1 LABFLOW_UPLOAD_DIR=/var/lib/labflow/uploads \
+    LABFLOW_RESULTS_DIR=/srv/results
 USER labflow
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=15s --retries=3 \

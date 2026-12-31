@@ -4,12 +4,13 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 
 ## Current state
 
-- **Finished:** Sessions 1 to 12: foundation, data generator, database schema, ingestion with
+- **Finished:** Sessions 1 to 13: foundation, data generator, database schema, ingestion with
   validation, bulk loading and benchmarks, analytics API, statistical anomaly detection
-  and its evaluation, workload forecasting, API performance, all pages of the interface except system performance, uploads
-- **Next:** Session 13, benchmarks with 500,000 records and more, [issue 10](https://github.com/akhilbondalapati/labflow/issues/10).
+  and its evaluation, workload forecasting, API performance, all pages of the interface, uploads,
+  large-scale benchmarks with charts
+- **Next:** Session 14, end-to-end tests, accessibility and security, [issue 11](https://github.com/akhilbondalapati/labflow/issues/11).
   Not started, needs Akhil's go-ahead.
-- **Branch:** `feat/workspaces`, with a pull request into `main`. Start Session 13
+- **Branch:** `feat/benchmarks`, with a pull request into `main`. Start Session 14
   from `main` once it is merged.
 
 ## Roadmap
@@ -28,20 +29,19 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 | 10 | API performance | [8](https://github.com/akhilbondalapati/labflow/issues/8) | Done |
 | 11 | Operations and analytics pages | [9](https://github.com/akhilbondalapati/labflow/issues/9) | Done |
 | 12 | Ingestion, anomaly and forecast pages | [9](https://github.com/akhilbondalapati/labflow/issues/9) | Done |
-| 13 | Large-scale benchmarks | [10](https://github.com/akhilbondalapati/labflow/issues/10) | Next |
-| 14 | End-to-end tests, accessibility, security | [11](https://github.com/akhilbondalapati/labflow/issues/11) | |
+| 13 | Large-scale benchmarks, system performance page | [10](https://github.com/akhilbondalapati/labflow/issues/10) | Done |
+| 14 | End-to-end tests, accessibility, security | [11](https://github.com/akhilbondalapati/labflow/issues/11) | Next |
 | 15 | Portfolio documentation | [12](https://github.com/akhilbondalapati/labflow/issues/12) | |
 
 ## Performance targets
 
-Measured locally on an Apple M3 Pro. [INGESTION.md](docs/INGESTION.md#speed) and
-[PERFORMANCE.md](docs/PERFORMANCE.md#method) have the methods.
+Measured locally on an Apple M3 Pro. [BENCHMARKS.md](docs/BENCHMARKS.md) has the charts, conditions and limits.
 
 | Metric | Target | Measured |
 |---|---|---|
 | Records processed | 100,000+ | 1,047,403 |
-| Ingestion throughput | 1,000+ records/s | 13,857 records/s over a million records |
-| Analytical API P95 latency | < 200 ms | 84 ms at the slowest endpoint, for a month with 10 clients. **Missed for a full year:** 254 ms with one client, [more](docs/PERFORMANCE.md) |
+| Ingestion throughput | 1,000+ records/s | 14,033 records/s over a million records |
+| Analytical API P95 latency | < 200 ms | 84 ms at the slowest endpoint, for a month with 10 clients. **Missed for a full year:** 250 ms with one client, [more](docs/PERFORMANCE.md) |
 | Anomaly detection F1 | ≥ 0.90 | **Missed:** 0.79 (0.74 to 0.82), see [why](docs/ANOMALY_DETECTION.md#why-not-090) |
 | Seven-day forecast MAPE | < 15% | 5.4% (5.2 to 5.7) for all samples per day, [more](docs/FORECASTING.md#results) |
 | Backend test coverage | ≥ 85% | 99% of the backend so far |
@@ -53,7 +53,8 @@ database access, TypeScript 6 with ESLint, a separate simulator project, guarded
 columns, a BRIN index for time ranges, a catalog that records cannot extend, COPY with
 resumable runs, metrics calculated on request, one statistical test for each kind of
 anomaly, no Isolation Forest, one simple forecast for every place, totals per day kept by
-triggers, filters in the address, and uploads that wait in PostgreSQL for a worker.
+triggers, filters in the address, uploads that wait in PostgreSQL for a worker, and benchmark
+results as files in the repository.
 
 Additions to the specification:
 
@@ -64,12 +65,8 @@ Additions to the specification:
 
 Proposals for later sessions, not decided yet:
 
-- **Session 13:** `benchmarks/ingestion_benchmark.py` measures 10,000, 100,000 and a million
-  records. What is missing from issue 10 is 500,000 and the charts.
 - **Answers about a full year** take 0.25 s for the overview and turnaround times, and over a second
   with ten clients. If the dashboard offers years, remember answers until the next ingestion.
-- **Session 13, system performance page:** section 10 asks for it, but no session of the plan includes it. It
-  fits next to the benchmarks whose results it shows.
 - **Session 14, security:** the API accepts uploads without a login. It is only reachable from the same computer
   and refuses what other sites can make a browser send, but it does not check the `Host` header, so DNS
   rebinding is still possible.
@@ -95,6 +92,7 @@ Proposals for later sessions, not decided yet:
 - The worker analyses with the default settings. If it stops between ingestion and analysis, run `make detect`
   and `make forecast`, or upload another file.
 - Data quality counts every file that was received, so rows that are still wrong in a corrected file count again.
+- Response times on the performance page are kept in the memory of one API process and are gone after a restart.
 - Backend tests replace their databases, so two test runs against one server at the same time
   would collide.
 - Node.js 25 prints an engine warning because Vitest supports 24 and 26. CI and the
@@ -104,6 +102,27 @@ Proposals for later sessions, not decided yet:
   end is small. The operations page therefore shows it by the hour.
 
 ## Session log
+
+### Session 13, 2026-12-31
+
+Measured ingestion with 10,000 to a million records, with processor time and storage, and the API with empty caches.
+Six charts are drawn from the saved results (`make charts`), and the new page **Performance** shows the same results next
+to what the running system does. [BENCHMARKS.md](docs/BENCHMARKS.md) is the overview.
+
+Decided here (ADR 0016): results stay files in the repository, and the API remembers recent response times in its
+memory, without Prometheus.
+
+Found by not ignoring a slow run: one of three runs with small batches took 56 seconds instead of 11. PostgreSQL kept
+plans for its foreign key checks that it had made while the tables were nearly empty, and read all samples for every new
+result. A folder of small daily files had the same problem with the default settings. It is fixed, a test counts the rows
+that are read, and ingestion was measured again. That series is about 5% slower than the one before. Alternating runs showed
+that the fix is not the reason, so it is the computer, and the later series is the one that is reported.
+
+Both evaluations of the models were repeated and gave the same numbers. An early version of the page counted no requests,
+because routes are known without their prefix. A test found that. On a phone, the table of goals hid whether they were met.
+
+51 bugs were planted one at a time. The tests missed ten, among them wrong intervals and a wrong scale of the bars. After
+more tests, they catch all.
 
 ### Session 12, 2026-12-30
 

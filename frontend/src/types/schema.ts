@@ -360,6 +360,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/performance/benchmarks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Benchmarks
+         * @description Saved results of the benchmarks, with the circumstances in which they were measured. They do
+         *     not come from this installation.
+         */
+        get: operations["get_benchmarks_api_v1_performance_benchmarks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/performance/database": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Database
+         * @description What is stored here, and how fast it was ingested.
+         */
+        get: operations["get_database_api_v1_performance_database_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/performance/response-times": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Response Times
+         * @description How long the latest requests to each endpoint took. Runs in the event loop, where the times
+         *     are written, so that they cannot change while they are read.
+         */
+        get: operations["get_response_times_api_v1_performance_response_times_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -568,6 +630,26 @@ export interface components {
              */
             score: number | null;
         };
+        /** ApiBenchmark */
+        ApiBenchmark: {
+            measured_on: components["schemas"]["MeasuredOn"];
+            /** Test Results */
+            test_results: number;
+            /** Target P95 Ms */
+            target_p95_ms: number;
+            /** Scenarios */
+            scenarios: components["schemas"]["LoadScenario"][];
+            /**
+             * First Answers
+             * @description with and without data in memory
+             */
+            first_answers: components["schemas"]["Comparison"][];
+            /**
+             * Daily Totals
+             * @description from all results, and as the API does it
+             */
+            daily_totals: components["schemas"]["Comparison"][];
+        };
         /**
          * Backlog
          * @description Tests that had arrived but not ended at one moment.
@@ -587,10 +669,33 @@ export interface components {
             running: number;
         };
         /**
+         * Benchmarks
+         * @description Results of the benchmarks in the repository. A part is null if it was never measured.
+         */
+        Benchmarks: {
+            /** Goals */
+            goals: components["schemas"]["Goal"][];
+            ingestion: components["schemas"]["IngestionBenchmark"] | null;
+            api: components["schemas"]["ApiBenchmark"] | null;
+            indexes: components["schemas"]["IndexBenchmark"] | null;
+            detection: components["schemas"]["DetectionBenchmark"] | null;
+            forecasts: components["schemas"]["ForecastBenchmark"] | null;
+        };
+        /**
          * Category
          * @enum {string}
          */
         Category: "turnaround_time" | "failure_rate" | "workload" | "performance_degradation" | "measurement_shift" | "queue_length" | "rejection_rate" | "instrument_outage";
+        /**
+         * Comparison
+         * @description One question, answered in several ways.
+         */
+        Comparison: {
+            /** Question */
+            question: string;
+            /** Ways */
+            ways: components["schemas"]["Way"][];
+        };
         /** DailyQuality */
         DailyQuality: {
             /**
@@ -632,6 +737,51 @@ export interface components {
             /** Latency Ms */
             latency_ms?: number | null;
         };
+        /** DatabaseFigures */
+        DatabaseFigures: {
+            /** Database Bytes */
+            database_bytes: number;
+            /** Tables */
+            tables: components["schemas"]["TableFigures"][];
+            ingestion: components["schemas"]["IngestedSoFar"];
+        };
+        /** DetectionBenchmark */
+        DetectionBenchmark: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Datasets
+             * @description synthetic, and kept aside until everything was final
+             */
+            datasets: number;
+            /** Target F1 */
+            target_f1: number;
+            /** Methods */
+            methods: components["schemas"]["DetectionMethod"][];
+        };
+        /** DetectionMethod */
+        DetectionMethod: {
+            /** Name */
+            name: string;
+            /** In Use */
+            in_use: boolean;
+            /** Precision */
+            precision: number;
+            /** Recall */
+            recall: number;
+            /** F1 */
+            f1: number;
+            /**
+             * F1 Low
+             * @description 95% interval
+             */
+            f1_low: number;
+            /** F1 High */
+            f1_high: number;
+        };
         /**
          * Detector
          * @description The method that raised the alerts. Other settings count as another version.
@@ -658,6 +808,21 @@ export interface components {
             median: number | null;
             /** P95 */
             p95: number | null;
+        };
+        /** EndpointTimes */
+        EndpointTimes: {
+            /** Name */
+            name: string;
+            /** Requests */
+            requests: number;
+            /** Errors */
+            errors: number;
+            /** P50 Ms */
+            p50_ms: number;
+            /** P95 Ms */
+            p95_ms: number;
+            /** P99 Ms */
+            p99_ms: number;
         };
         /** ErrorBody */
         ErrorBody: {
@@ -710,6 +875,20 @@ export interface components {
             /** @description first and last day with samples */
             data: components["schemas"]["Period"] | null;
         };
+        /** ForecastBenchmark */
+        ForecastBenchmark: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Datasets */
+            datasets: number;
+            /** Target Mape */
+            target_mape: number;
+            /** Scenarios */
+            scenarios: components["schemas"]["ForecastScenario"][];
+        };
         /** ForecastDay */
         ForecastDay: {
             /**
@@ -741,6 +920,30 @@ export interface components {
          * @enum {string}
          */
         ForecastGroupBy: "laboratory" | "department" | "instrument" | "test_category";
+        /** ForecastMethod */
+        ForecastMethod: {
+            /** Name */
+            name: string;
+            /** In Use */
+            in_use: boolean;
+            /**
+             * Mape
+             * @description of all samples per day, one to seven days ahead
+             */
+            mape: number;
+            /**
+             * Mape Low
+             * @description 95% interval
+             */
+            mape_low: number;
+            /** Mape High */
+            mape_high: number;
+            /**
+             * Relative Error
+             * @description over all places, 1 is as good as last week
+             */
+            relative_error: number;
+        };
         /**
          * ForecastRunInfo
          * @description Which method made the forecasts, when, and from which data.
@@ -783,6 +986,13 @@ export interface components {
              */
             required_history_days: number;
         };
+        /** ForecastScenario */
+        ForecastScenario: {
+            /** Name */
+            name: string;
+            /** Methods */
+            methods: components["schemas"]["ForecastMethod"][];
+        };
         /** ForecastSeriesItem */
         ForecastSeriesItem: {
             /**
@@ -820,6 +1030,25 @@ export interface components {
             series: components["schemas"]["ForecastSeriesItem"][];
         };
         /**
+         * Goal
+         * @description A target that was set before anything was measured.
+         */
+        Goal: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "records_ingested" | "ingestion_speed" | "response_time" | "anomaly_f1" | "forecast_mape";
+            /** Target */
+            target: number;
+            /** More Is Better */
+            more_is_better: boolean;
+            /** Measured */
+            measured: number;
+            /** Met */
+            met: boolean;
+        };
+        /**
          * GroupBy
          * @enum {string}
          */
@@ -836,6 +1065,54 @@ export interface components {
             version: string;
             /** Environment */
             environment: string;
+        };
+        /** IndexBenchmark */
+        IndexBenchmark: {
+            measured_on: components["schemas"]["MeasuredOn"];
+            /** Test Results */
+            test_results: number;
+            /** Queries */
+            queries: components["schemas"]["IndexedQuery"][];
+        };
+        /** IndexedQuery */
+        IndexedQuery: {
+            /** Name */
+            name: string;
+            /** Without Index Ms */
+            without_index_ms: number;
+            /**
+             * Index
+             * @description null if the schema has none, because it helps too little
+             */
+            index: string | null;
+            /** With Index Ms */
+            with_index_ms: number | null;
+            /** Index Mb */
+            index_mb: number | null;
+        };
+        /**
+         * IngestedSoFar
+         * @description All files that were ingested completely.
+         */
+        IngestedSoFar: {
+            /** Files */
+            files: number;
+            /** Records */
+            records: number;
+            /** Active Seconds */
+            active_seconds: number;
+            /** Records Per Second */
+            records_per_second: number | null;
+        };
+        /** IngestionBenchmark */
+        IngestionBenchmark: {
+            measured_on: components["schemas"]["MeasuredOn"];
+            /** File Sizes */
+            file_sizes: components["schemas"]["IngestionMeasurement"][];
+            /** Ways Of Writing */
+            ways_of_writing: components["schemas"]["IngestionMeasurement"][];
+            /** Batch Sizes */
+            batch_sizes: components["schemas"]["IngestionMeasurement"][];
         };
         /**
          * IngestionJob
@@ -917,6 +1194,41 @@ export interface components {
             reasons: {
                 [key: string]: number;
             };
+        };
+        /**
+         * IngestionMeasurement
+         * @description The same ingestion, repeated. Speeds are the median run and the two extremes.
+         */
+        IngestionMeasurement: {
+            /** Name */
+            name: string;
+            /** Records */
+            records: number;
+            /**
+             * Seconds
+             * @description every run, in the order in which they were made
+             */
+            seconds: number[];
+            /** Records Per Second */
+            records_per_second: number;
+            /** Slowest */
+            slowest: number;
+            /** Fastest */
+            fastest: number;
+            /** Python Cpu Seconds */
+            python_cpu_seconds: number;
+            /** Database Cpu Seconds */
+            database_cpu_seconds: number | null;
+            /**
+             * Peak Memory Mb
+             * @description of the ingesting process, without PostgreSQL
+             */
+            peak_memory_mb: number;
+            /**
+             * Stored Mb
+             * @description tables and indexes that grow with the data
+             */
+            stored_mb: number;
         };
         /** InstrumentItem */
         InstrumentItem: {
@@ -1020,12 +1332,70 @@ export interface components {
              */
             series: number;
         };
+        /** LoadScenario */
+        LoadScenario: {
+            /** Name */
+            name: string;
+            /** Days */
+            days: number;
+            /**
+             * Clients
+             * @description each sends its next request as soon as it has an answer
+             */
+            clients: number;
+            /** Requests Per Second */
+            requests_per_second: number;
+            /** Endpoints */
+            endpoints: components["schemas"]["EndpointTimes"][];
+        };
         /**
          * Measure
          * @description What a workload forecast counts.
          * @enum {string}
          */
         Measure: "tests" | "samples";
+        /**
+         * MeasuredOn
+         * @description The circumstances of a benchmark. Without them, its numbers mean little.
+         */
+        MeasuredOn: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Where
+             * @description local or deployed, and what else was running
+             */
+            where: string;
+            /** Settings */
+            settings: string;
+            /** Cpu */
+            cpu: string;
+            /** Cpu Cores */
+            cpu_cores: number;
+            /** Memory Gb */
+            memory_gb: number;
+            /** Operating System */
+            operating_system: string;
+            /** Docker */
+            docker: string;
+            /** Postgresql */
+            postgresql: string;
+            /** Python */
+            python: string;
+            /**
+             * Commit
+             * @description version of the code that was measured
+             */
+            commit: string;
+            /**
+             * Power
+             * @description battery or mains, or empty if unknown
+             */
+            power: string;
+        };
         /** Overview */
         Overview: {
             period: components["schemas"]["Period"];
@@ -1177,6 +1547,49 @@ export interface components {
             rejected: number;
         };
         /**
+         * ResponseTimes
+         * @description Measured inside this API process. The way to the browser is not included.
+         */
+        ResponseTimes: {
+            /**
+             * Since
+             * Format: date-time
+             * @description start of the process, which begins from nothing
+             */
+            since: string;
+            /**
+             * Kept
+             * @description at most this many of the latest requests count, per endpoint
+             */
+            kept: number;
+            /**
+             * Routes
+             * @description the slowest first
+             */
+            routes: components["schemas"]["RouteTimes"][];
+        };
+        /** RouteTimes */
+        RouteTimes: {
+            /** Method */
+            method: string;
+            /**
+             * Route
+             * @description without /api/v1
+             * @example /samples/{code}
+             */
+            route: string;
+            /** Requests */
+            requests: number;
+            /** Server Errors */
+            server_errors: number;
+            /** P50 Ms */
+            p50_ms: number;
+            /** P95 Ms */
+            p95_ms: number;
+            /** P99 Ms */
+            p99_ms: number;
+        };
+        /**
          * RunStatus
          * @enum {string}
          */
@@ -1256,6 +1669,17 @@ export interface components {
          * @enum {string}
          */
         Severity: "low" | "medium" | "high";
+        /** TableFigures */
+        TableFigures: {
+            /** Name */
+            name: string;
+            /** Rows */
+            rows: number;
+            /** Table Bytes */
+            table_bytes: number;
+            /** Index Bytes */
+            index_bytes: number;
+        };
         /** TestCategory */
         TestCategory: {
             /** Name */
@@ -1351,6 +1775,17 @@ export interface components {
              */
             next_after: number | null;
             period: components["schemas"]["Period"];
+        };
+        /** Way */
+        Way: {
+            /** Name */
+            name: string;
+            /** Median Ms */
+            median_ms: number;
+            /** Min Ms */
+            min_ms: number;
+            /** Max Ms */
+            max_ms: number;
         };
     };
     responses: never;
@@ -2354,6 +2789,147 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_RejectedRow_"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_benchmarks_api_v1_performance_benchmarks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Benchmarks"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_database_api_v1_performance_database_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabaseFigures"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_response_times_api_v1_performance_response_times_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResponseTimes"];
                 };
             };
             /** @description Unprocessable Entity */
