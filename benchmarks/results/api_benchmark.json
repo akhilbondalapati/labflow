@@ -1,12 +1,24 @@
 {
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "environment": {
     "where": "local. The API and its clients on the host, PostgreSQL in Docker",
     "cpu": "Apple M3 Pro",
+    "cpu_cores": 11,
+    "memory_gb": 18,
+    "operating_system": "macOS-26.7.3",
     "docker": "4 CPUs, 6197440512 bytes of memory",
     "postgresql": "18.7",
     "python": "3.12.4",
-    "settings": "one API process, image defaults, warm cache"
+    "libraries": {
+      "fastapi": "0.169.1",
+      "sqlalchemy": "2.1.10",
+      "psycopg": "3.3.11",
+      "numpy": "2.6.0"
+    },
+    "settings": "one API process, image defaults, warm cache unless stated",
+    "commit": "f88294790b",
+    "power": "battery",
+    "load_before": 2.2
   },
   "test_results_rows": 1015144,
   "questions_with_changing_answers": 0,
@@ -15,175 +27,175 @@
     "month, 10 clients": {
       "days": 30,
       "clients": 10,
-      "requests_per_second": 362.6,
+      "requests_per_second": 371.1,
       "kinds": {
         "anomalies": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 15.9,
-          "p95_ms": 25.1,
-          "p99_ms": 32.1,
-          "max_ms": 46.5,
+          "p50_ms": 15.5,
+          "p95_ms": 25.7,
+          "p99_ms": 35.7,
+          "max_ms": 39.0,
           "p95_ms_by_round": [
-            24.6,
-            25.9,
-            23.9
+            24.8,
+            22.7,
+            26.7
           ]
         },
         "data quality": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 25.3,
-          "p95_ms": 43.0,
-          "p99_ms": 56.1,
-          "max_ms": 67.3,
+          "p50_ms": 23.4,
+          "p95_ms": 35.5,
+          "p99_ms": 44.7,
+          "max_ms": 50.6,
           "p95_ms_by_round": [
-            37.6,
-            37.9,
-            44.0
+            36.3,
+            32.8,
+            37.3
           ]
         },
         "filters": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 16.9,
-          "p95_ms": 25.5,
-          "p99_ms": 34.4,
-          "max_ms": 57.5,
+          "p50_ms": 17.1,
+          "p95_ms": 25.4,
+          "p99_ms": 31.8,
+          "max_ms": 43.4,
           "p95_ms_by_round": [
-            25.5,
-            23.3,
-            26.5
+            26.3,
+            27.4,
+            24.9
           ]
         },
         "forecasts": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 25.8,
-          "p95_ms": 41.8,
-          "p99_ms": 53.4,
-          "max_ms": 57.7,
+          "p50_ms": 25.7,
+          "p95_ms": 46.8,
+          "p99_ms": 52.1,
+          "max_ms": 53.4,
           "p95_ms_by_round": [
-            50.6,
-            39.0,
-            36.9
+            47.4,
+            42.8,
+            44.0
           ]
         },
         "latest samples": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 14.8,
-          "p95_ms": 23.2,
-          "p99_ms": 50.1,
-          "max_ms": 51.8,
+          "p50_ms": 14.1,
+          "p95_ms": 21.3,
+          "p99_ms": 27.5,
+          "max_ms": 39.9,
           "p95_ms_by_round": [
             23.2,
-            20.8,
-            27.9
+            21.0,
+            20.3
           ]
         },
         "no work (/health)": {
           "requests": 36,
           "errors": 0,
-          "p50_ms": 0.5,
-          "p95_ms": 1.7,
-          "p99_ms": 2.0,
-          "max_ms": 2.2,
+          "p50_ms": 0.8,
+          "p95_ms": 2.1,
+          "p99_ms": 15.7,
+          "max_ms": 22.8,
           "p95_ms_by_round": [
-            1.9,
-            1.1,
-            1.4
+            11.2,
+            1.8,
+            2.2
           ]
         },
         "overview": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 46.5,
-          "p95_ms": 76.6,
-          "p99_ms": 93.3,
-          "max_ms": 99.3,
+          "p50_ms": 45.2,
+          "p95_ms": 73.3,
+          "p99_ms": 89.4,
+          "max_ms": 96.4,
           "p95_ms_by_round": [
-            77.7,
-            78.3,
-            71.7
+            72.7,
+            72.9,
+            73.6
           ]
         },
         "samples of a day": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 19.2,
-          "p95_ms": 32.5,
-          "p99_ms": 52.8,
-          "max_ms": 55.3,
+          "p50_ms": 18.3,
+          "p95_ms": 30.5,
+          "p99_ms": 40.6,
+          "max_ms": 50.0,
           "p95_ms_by_round": [
-            30.8,
-            31.3,
-            32.9
+            28.6,
+            31.4,
+            30.2
           ]
         },
         "throughput by day": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 17.2,
-          "p95_ms": 25.5,
-          "p99_ms": 33.7,
-          "max_ms": 44.3,
+          "p50_ms": 17.4,
+          "p95_ms": 24.3,
+          "p99_ms": 33.1,
+          "max_ms": 37.1,
           "p95_ms_by_round": [
-            24.2,
-            24.7,
-            26.4
+            22.2,
+            23.1,
+            30.7
           ]
         },
         "throughput by day and department": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 19.4,
-          "p95_ms": 33.0,
-          "p99_ms": 50.6,
-          "max_ms": 54.5,
+          "p50_ms": 19.6,
+          "p95_ms": 36.1,
+          "p99_ms": 48.3,
+          "max_ms": 49.5,
           "p95_ms_by_round": [
-            35.0,
-            31.2,
-            29.3
+            41.4,
+            29.2,
+            36.1
           ]
         },
         "throughput by hour": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 46.1,
+          "p50_ms": 45.6,
           "p95_ms": 66.1,
-          "p99_ms": 73.2,
-          "max_ms": 78.4,
+          "p99_ms": 85.4,
+          "max_ms": 127.4,
           "p95_ms_by_round": [
-            66.2,
-            66.8,
-            63.5
+            65.9,
+            56.8,
+            75.0
           ]
         },
         "turnaround times": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 39.4,
+          "p50_ms": 38.7,
           "p95_ms": 83.6,
-          "p99_ms": 94.6,
-          "max_ms": 119.7,
+          "p99_ms": 104.4,
+          "max_ms": 119.3,
           "p95_ms_by_round": [
-            76.9,
-            86.0,
-            79.4
+            78.4,
+            83.2,
+            86.4
           ]
         },
         "utilization": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 19.6,
-          "p95_ms": 29.2,
-          "p99_ms": 38.1,
-          "max_ms": 48.6,
+          "p50_ms": 18.7,
+          "p95_ms": 27.8,
+          "p99_ms": 42.9,
+          "max_ms": 46.9,
           "p95_ms_by_round": [
-            29.7,
-            28.2,
-            29.2
+            26.4,
+            27.9,
+            32.3
           ]
         }
       }
@@ -191,71 +203,71 @@
     "month, 1 client": {
       "days": 30,
       "clients": 1,
-      "requests_per_second": 87.6,
+      "requests_per_second": 86.5,
       "kinds": {
         "anomalies": {
           "requests": 60,
           "errors": 0,
-          "p50_ms": 5.4,
-          "p95_ms": 7.3,
-          "p99_ms": 8.0,
+          "p50_ms": 5.5,
+          "p95_ms": 7.4,
+          "p99_ms": 8.3,
           "max_ms": 8.4,
           "p95_ms_by_round": [
-            6.6,
-            7.8,
-            6.3
+            6.9,
+            8.3,
+            6.9
           ]
         },
         "data quality": {
           "requests": 60,
           "errors": 0,
-          "p50_ms": 10.3,
-          "p95_ms": 13.1,
-          "p99_ms": 14.7,
-          "max_ms": 15.9,
+          "p50_ms": 9.7,
+          "p95_ms": 12.3,
+          "p99_ms": 13.4,
+          "max_ms": 13.8,
           "p95_ms_by_round": [
-            11.8,
-            14.0,
-            11.3
+            12.5,
+            11.2,
+            11.2
           ]
         },
         "filters": {
           "requests": 60,
           "errors": 0,
-          "p50_ms": 3.8,
-          "p95_ms": 5.0,
-          "p99_ms": 5.4,
+          "p50_ms": 4.0,
+          "p95_ms": 5.7,
+          "p99_ms": 5.8,
           "max_ms": 5.8,
           "p95_ms_by_round": [
-            4.3,
-            5.1,
-            4.8
+            5.5,
+            4.7,
+            5.7
           ]
         },
         "forecasts": {
           "requests": 60,
           "errors": 0,
-          "p50_ms": 11.6,
-          "p95_ms": 15.7,
-          "p99_ms": 19.6,
-          "max_ms": 21.6,
+          "p50_ms": 12.3,
+          "p95_ms": 16.0,
+          "p99_ms": 30.1,
+          "max_ms": 48.4,
           "p95_ms_by_round": [
-            13.9,
-            18.4,
-            15.7
+            14.7,
+            15.4,
+            17.6
           ]
         },
         "latest samples": {
           "requests": 60,
           "errors": 0,
           "p50_ms": 4.8,
-          "p95_ms": 6.7,
-          "p99_ms": 7.4,
-          "max_ms": 7.5,
+          "p95_ms": 6.6,
+          "p99_ms": 7.5,
+          "max_ms": 8.0,
           "p95_ms_by_round": [
-            6.1,
-            7.3,
-            6.4
+            5.6,
+            6.6,
+            7.2
           ]
         },
         "no work (/health)": {
@@ -264,102 +276,102 @@
           "p50_ms": 0.4,
           "p95_ms": 0.7,
           "p99_ms": 0.8,
-          "max_ms": 0.9,
+          "max_ms": 0.8,
           "p95_ms_by_round": [
-            0.5,
+            0.6,
             0.7,
-            0.7
+            0.6
           ]
         },
         "overview": {
           "requests": 60,
           "errors": 0,
-          "p50_ms": 21.2,
-          "p95_ms": 44.7,
-          "p99_ms": 46.7,
-          "max_ms": 48.9,
+          "p50_ms": 20.9,
+          "p95_ms": 43.9,
+          "p99_ms": 45.8,
+          "max_ms": 46.1,
           "p95_ms_by_round": [
-            44.9,
-            42.9,
-            39.8
+            45.6,
+            38.3,
+            40.2
           ]
         },
         "samples of a day": {
           "requests": 60,
           "errors": 0,
-          "p50_ms": 8.3,
-          "p95_ms": 13.2,
-          "p99_ms": 14.0,
-          "max_ms": 15.1,
+          "p50_ms": 8.4,
+          "p95_ms": 13.5,
+          "p99_ms": 14.3,
+          "max_ms": 14.5,
           "p95_ms_by_round": [
-            12.8,
-            12.7,
-            13.3
+            13.6,
+            11.8,
+            14.0
           ]
         },
         "throughput by day": {
           "requests": 60,
           "errors": 0,
           "p50_ms": 5.4,
-          "p95_ms": 6.9,
-          "p99_ms": 7.7,
-          "max_ms": 7.9,
+          "p95_ms": 7.4,
+          "p99_ms": 8.0,
+          "max_ms": 8.6,
           "p95_ms_by_round": [
-            6.4,
-            7.6,
-            6.6
+            6.9,
+            6.2,
+            7.5
           ]
         },
         "throughput by day and department": {
           "requests": 60,
           "errors": 0,
-          "p50_ms": 6.0,
-          "p95_ms": 8.5,
-          "p99_ms": 9.1,
-          "max_ms": 9.1,
+          "p50_ms": 6.1,
+          "p95_ms": 9.3,
+          "p99_ms": 9.6,
+          "max_ms": 9.9,
           "p95_ms_by_round": [
-            7.7,
-            8.7,
-            8.4
+            7.1,
+            9.4,
+            9.3
           ]
         },
         "throughput by hour": {
           "requests": 60,
           "errors": 0,
-          "p50_ms": 27.2,
-          "p95_ms": 40.7,
-          "p99_ms": 44.8,
-          "max_ms": 48.8,
+          "p50_ms": 27.6,
+          "p95_ms": 41.1,
+          "p99_ms": 42.0,
+          "max_ms": 43.0,
           "p95_ms_by_round": [
-            38.9,
-            42.0,
-            40.5
+            39.5,
+            41.1,
+            39.9
           ]
         },
         "turnaround times": {
           "requests": 60,
           "errors": 0,
-          "p50_ms": 16.4,
-          "p95_ms": 44.9,
-          "p99_ms": 48.3,
-          "max_ms": 48.8,
+          "p50_ms": 16.3,
+          "p95_ms": 44.4,
+          "p99_ms": 47.3,
+          "max_ms": 48.5,
           "p95_ms_by_round": [
-            43.4,
-            47.9,
-            44.0
+            44.2,
+            44.6,
+            43.8
           ]
         },
         "utilization": {
           "requests": 60,
           "errors": 0,
-          "p50_ms": 6.2,
-          "p95_ms": 8.4,
-          "p99_ms": 8.8,
-          "max_ms": 9.0,
+          "p50_ms": 6.1,
+          "p95_ms": 8.3,
+          "p99_ms": 9.7,
+          "max_ms": 10.2,
           "p95_ms_by_round": [
-            7.7,
-            8.4,
-            8.2
+            7.5,
+            7.9,
+            9.4
           ]
         }
       }
@@ -367,175 +379,175 @@
     "month, 30 clients": {
       "days": 30,
       "clients": 30,
-      "requests_per_second": 356.3,
+      "requests_per_second": 367.3,
       "kinds": {
         "anomalies": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 68.7,
-          "p95_ms": 113.9,
-          "p99_ms": 149.5,
-          "max_ms": 169.1,
+          "p50_ms": 64.1,
+          "p95_ms": 105.0,
+          "p99_ms": 127.0,
+          "max_ms": 154.2,
           "p95_ms_by_round": [
-            101.9,
-            109.6,
-            129.8
+            104.0,
+            95.4,
+            107.0
           ]
         },
         "data quality": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 78.5,
-          "p95_ms": 140.7,
-          "p99_ms": 180.2,
-          "max_ms": 209.4,
+          "p50_ms": 76.4,
+          "p95_ms": 128.4,
+          "p99_ms": 167.7,
+          "max_ms": 200.0,
           "p95_ms_by_round": [
-            139.6,
-            142.8,
-            124.9
+            123.9,
+            128.4,
+            140.2
           ]
         },
         "filters": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 70.0,
-          "p95_ms": 129.3,
-          "p99_ms": 178.2,
-          "max_ms": 205.0,
+          "p50_ms": 69.3,
+          "p95_ms": 142.5,
+          "p99_ms": 172.8,
+          "max_ms": 204.4,
           "p95_ms_by_round": [
-            133.8,
-            108.2,
-            131.9
+            143.0,
+            125.3,
+            138.1
           ]
         },
         "forecasts": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 83.0,
-          "p95_ms": 138.4,
-          "p99_ms": 160.9,
-          "max_ms": 212.6,
+          "p50_ms": 80.5,
+          "p95_ms": 132.7,
+          "p99_ms": 150.4,
+          "max_ms": 151.5,
           "p95_ms_by_round": [
-            152.4,
-            123.0,
-            133.9
+            127.4,
+            126.4,
+            138.8
           ]
         },
         "latest samples": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 70.2,
-          "p95_ms": 145.2,
-          "p99_ms": 186.7,
-          "max_ms": 233.5,
+          "p50_ms": 68.2,
+          "p95_ms": 126.0,
+          "p99_ms": 193.2,
+          "max_ms": 197.7,
           "p95_ms_by_round": [
-            148.3,
-            128.8,
-            132.8
+            132.6,
+            127.4,
+            107.6
           ]
         },
         "no work (/health)": {
           "requests": 36,
           "errors": 0,
-          "p50_ms": 0.6,
-          "p95_ms": 2.6,
-          "p99_ms": 4.5,
-          "max_ms": 5.4,
+          "p50_ms": 0.8,
+          "p95_ms": 3.6,
+          "p99_ms": 4.4,
+          "max_ms": 4.4,
           "p95_ms_by_round": [
-            3.9,
-            2.4,
-            1.5
+            3.0,
+            2.8,
+            2.7
           ]
         },
         "overview": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 104.8,
-          "p95_ms": 164.2,
-          "p99_ms": 226.5,
-          "max_ms": 260.7,
+          "p50_ms": 98.6,
+          "p95_ms": 148.1,
+          "p99_ms": 184.6,
+          "max_ms": 214.5,
           "p95_ms_by_round": [
-            142.1,
-            159.7,
-            166.0
+            151.1,
+            149.3,
+            134.1
           ]
         },
         "samples of a day": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 76.0,
-          "p95_ms": 148.7,
-          "p99_ms": 188.8,
-          "max_ms": 214.8,
+          "p50_ms": 71.9,
+          "p95_ms": 116.0,
+          "p99_ms": 148.6,
+          "max_ms": 168.6,
           "p95_ms_by_round": [
-            121.9,
-            150.3,
-            150.3
+            116.3,
+            116.0,
+            102.5
           ]
         },
         "throughput by day": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 73.9,
-          "p95_ms": 133.7,
-          "p99_ms": 160.8,
-          "max_ms": 162.8,
+          "p50_ms": 69.8,
+          "p95_ms": 138.3,
+          "p99_ms": 168.6,
+          "max_ms": 190.2,
           "p95_ms_by_round": [
-            128.2,
-            133.9,
-            139.9
+            146.1,
+            129.4,
+            135.5
           ]
         },
         "throughput by day and department": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 74.7,
-          "p95_ms": 142.4,
-          "p99_ms": 199.4,
-          "max_ms": 233.3,
+          "p50_ms": 75.5,
+          "p95_ms": 156.1,
+          "p99_ms": 168.9,
+          "max_ms": 176.3,
           "p95_ms_by_round": [
-            128.8,
-            137.5,
-            156.2
+            162.1,
+            123.5,
+            149.1
           ]
         },
         "throughput by hour": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 107.3,
-          "p95_ms": 163.5,
-          "p99_ms": 194.7,
-          "max_ms": 207.2,
+          "p50_ms": 100.7,
+          "p95_ms": 171.7,
+          "p99_ms": 213.5,
+          "max_ms": 240.5,
           "p95_ms_by_round": [
-            170.4,
-            149.2,
-            171.0
+            168.5,
+            204.6,
+            146.7
           ]
         },
         "turnaround times": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 104.0,
-          "p95_ms": 191.8,
-          "p99_ms": 255.8,
-          "max_ms": 301.7,
+          "p50_ms": 102.1,
+          "p95_ms": 163.5,
+          "p99_ms": 212.1,
+          "max_ms": 226.6,
           "p95_ms_by_round": [
-            151.4,
-            200.2,
-            192.2
+            153.7,
+            160.3,
+            169.8
           ]
         },
         "utilization": {
           "requests": 180,
           "errors": 0,
-          "p50_ms": 77.3,
-          "p95_ms": 136.6,
-          "p99_ms": 186.6,
-          "max_ms": 230.9,
+          "p50_ms": 70.7,
+          "p95_ms": 135.0,
+          "p99_ms": 162.4,
+          "max_ms": 219.9,
           "p95_ms_by_round": [
-            132.0,
-            161.3,
-            111.4
+            135.5,
+            122.4,
+            119.4
           ]
         }
       }
@@ -543,19 +555,19 @@
     "year, 1 client": {
       "days": 365,
       "clients": 1,
-      "requests_per_second": 25.5,
+      "requests_per_second": 26.0,
       "kinds": {
         "data quality": {
           "requests": 18,
           "errors": 0,
-          "p50_ms": 14.1,
-          "p95_ms": 23.3,
-          "p99_ms": 25.3,
-          "max_ms": 25.7,
+          "p50_ms": 14.0,
+          "p95_ms": 23.0,
+          "p99_ms": 27.1,
+          "max_ms": 28.2,
           "p95_ms_by_round": [
-            21.3,
-            22.9,
-            24.5
+            20.8,
+            21.9,
+            26.2
           ]
         },
         "no work (/health)": {
@@ -563,10 +575,10 @@
           "errors": 0,
           "p50_ms": 0.3,
           "p95_ms": 0.4,
-          "p99_ms": 0.6,
-          "max_ms": 0.6,
+          "p99_ms": 0.4,
+          "max_ms": 0.4,
           "p95_ms_by_round": [
-            0.5,
+            0.4,
             0.3,
             0.3
           ]
@@ -574,66 +586,66 @@
         "overview": {
           "requests": 18,
           "errors": 0,
-          "p50_ms": 59.1,
-          "p95_ms": 237.5,
-          "p99_ms": 263.2,
-          "max_ms": 269.6,
+          "p50_ms": 57.7,
+          "p95_ms": 222.6,
+          "p99_ms": 225.6,
+          "max_ms": 226.4,
           "p95_ms_by_round": [
-            226.3,
-            229.6,
-            259.9
+            221.7,
+            224.4,
+            221.4
           ]
         },
         "throughput by day": {
           "requests": 18,
           "errors": 0,
-          "p50_ms": 7.3,
-          "p95_ms": 14.4,
-          "p99_ms": 15.0,
-          "max_ms": 15.2,
+          "p50_ms": 7.2,
+          "p95_ms": 14.9,
+          "p99_ms": 15.2,
+          "max_ms": 15.3,
           "p95_ms_by_round": [
-            11.5,
-            13.5,
+            11.4,
+            13.8,
             14.4
           ]
         },
         "throughput by day and department": {
           "requests": 18,
           "errors": 0,
-          "p50_ms": 10.9,
-          "p95_ms": 20.1,
-          "p99_ms": 21.3,
-          "max_ms": 21.6,
+          "p50_ms": 11.0,
+          "p95_ms": 23.0,
+          "p99_ms": 35.2,
+          "max_ms": 38.2,
           "p95_ms_by_round": [
-            20.8,
-            19.4,
-            19.6
+            20.1,
+            19.3,
+            32.7
           ]
         },
         "turnaround times": {
           "requests": 18,
           "errors": 0,
-          "p50_ms": 56.6,
-          "p95_ms": 253.9,
-          "p99_ms": 256.6,
-          "max_ms": 257.2,
+          "p50_ms": 54.6,
+          "p95_ms": 250.1,
+          "p99_ms": 255.7,
+          "max_ms": 257.1,
           "p95_ms_by_round": [
-            256.2,
-            242.2,
-            249.1
+            253.5,
+            246.4,
+            247.7
           ]
         },
         "utilization": {
           "requests": 18,
           "errors": 0,
-          "p50_ms": 9.3,
-          "p95_ms": 19.7,
-          "p99_ms": 20.8,
-          "max_ms": 21.0,
+          "p50_ms": 9.2,
+          "p95_ms": 19.1,
+          "p99_ms": 19.8,
+          "max_ms": 20.0,
           "p95_ms_by_round": [
-            20.3,
-            15.5,
-            18.9
+            19.6,
+            15.1,
+            18.5
           ]
         }
       }
@@ -641,108 +653,314 @@
     "year, 10 clients": {
       "days": 365,
       "clients": 10,
-      "requests_per_second": 43.9,
+      "requests_per_second": 52.1,
       "kinds": {
         "data quality": {
           "requests": 36,
           "errors": 0,
-          "p50_ms": 71.8,
-          "p95_ms": 149.2,
-          "p99_ms": 233.8,
-          "max_ms": 269.2,
+          "p50_ms": 67.2,
+          "p95_ms": 140.1,
+          "p99_ms": 149.3,
+          "max_ms": 152.1,
           "p95_ms_by_round": [
-            213.5,
-            131.4,
-            128.8
+            133.0,
+            136.7,
+            136.1
           ]
         },
         "no work (/health)": {
           "requests": 18,
           "errors": 0,
-          "p50_ms": 0.5,
-          "p95_ms": 1.3,
-          "p99_ms": 1.3,
-          "max_ms": 1.3,
+          "p50_ms": 0.6,
+          "p95_ms": 1.9,
+          "p99_ms": 2.0,
+          "max_ms": 2.0,
           "p95_ms_by_round": [
-            1.1,
             0.9,
-            1.3
+            2.0,
+            1.2
           ]
         },
         "overview": {
           "requests": 36,
           "errors": 0,
-          "p50_ms": 392.4,
-          "p95_ms": 957.0,
-          "p99_ms": 1114.9,
-          "max_ms": 1188.0,
+          "p50_ms": 301.8,
+          "p95_ms": 681.8,
+          "p99_ms": 792.8,
+          "max_ms": 848.0,
           "p95_ms_by_round": [
-            1073.1,
-            844.9,
-            807.7
+            655.0,
+            737.9,
+            678.9
           ]
         },
         "throughput by day": {
           "requests": 36,
           "errors": 0,
-          "p50_ms": 40.0,
-          "p95_ms": 93.8,
-          "p99_ms": 107.8,
-          "max_ms": 111.5,
+          "p50_ms": 35.7,
+          "p95_ms": 91.2,
+          "p99_ms": 97.8,
+          "max_ms": 100.5,
           "p95_ms_by_round": [
-            77.8,
-            78.5,
-            81.9
+            85.1,
+            96.2,
+            74.7
           ]
         },
         "throughput by day and department": {
           "requests": 36,
           "errors": 0,
-          "p50_ms": 48.1,
-          "p95_ms": 129.7,
-          "p99_ms": 140.4,
-          "max_ms": 145.0,
+          "p50_ms": 72.3,
+          "p95_ms": 127.7,
+          "p99_ms": 143.4,
+          "max_ms": 148.5,
           "p95_ms_by_round": [
-            81.9,
-            128.0,
-            136.2
+            131.6,
+            129.3,
+            101.3
           ]
         },
         "turnaround times": {
           "requests": 36,
           "errors": 0,
-          "p50_ms": 369.8,
-          "p95_ms": 1308.5,
-          "p99_ms": 1437.6,
-          "max_ms": 1485.9,
+          "p50_ms": 267.2,
+          "p95_ms": 994.3,
+          "p99_ms": 1136.3,
+          "max_ms": 1196.3,
           "p95_ms_by_round": [
-            1381.1,
-            1316.2,
-            886.5
+            881.2,
+            1079.6,
+            779.0
           ]
         },
         "utilization": {
           "requests": 36,
           "errors": 0,
-          "p50_ms": 63.8,
-          "p95_ms": 115.9,
-          "p99_ms": 145.3,
-          "max_ms": 159.1,
+          "p50_ms": 60.0,
+          "p95_ms": 125.9,
+          "p99_ms": 143.5,
+          "max_ms": 148.6,
           "p95_ms_by_round": [
-            107.4,
-            105.0,
-            127.4
+            128.1,
+            104.9,
+            131.8
           ]
         }
+      }
+    }
+  },
+  "first_answers": {
+    "overview, month": {
+      "PostgreSQL's memory empty": {
+        "median_ms": 57.4,
+        "min_ms": 51.2,
+        "max_ms": 68.1
+      },
+      "again": {
+        "median_ms": 51.5,
+        "min_ms": 44.2,
+        "max_ms": 56.0
+      },
+      "file cache empty too": {
+        "median_ms": 68.4,
+        "min_ms": 64.8,
+        "max_ms": 83.4
+      }
+    },
+    "throughput by day, month": {
+      "PostgreSQL's memory empty": {
+        "median_ms": 14.2,
+        "min_ms": 12.2,
+        "max_ms": 15.7
+      },
+      "again": {
+        "median_ms": 14.4,
+        "min_ms": 11.3,
+        "max_ms": 22.8
+      },
+      "file cache empty too": {
+        "median_ms": 20.8,
+        "min_ms": 20.0,
+        "max_ms": 21.7
+      }
+    },
+    "throughput by day and department, month": {
+      "PostgreSQL's memory empty": {
+        "median_ms": 19.1,
+        "min_ms": 17.4,
+        "max_ms": 19.5
+      },
+      "again": {
+        "median_ms": 16.9,
+        "min_ms": 15.2,
+        "max_ms": 19.5
+      },
+      "file cache empty too": {
+        "median_ms": 23.3,
+        "min_ms": 21.3,
+        "max_ms": 24.2
+      }
+    },
+    "turnaround times, month": {
+      "PostgreSQL's memory empty": {
+        "median_ms": 56.8,
+        "min_ms": 56.1,
+        "max_ms": 58.2
+      },
+      "again": {
+        "median_ms": 48.0,
+        "min_ms": 45.7,
+        "max_ms": 49.7
+      },
+      "file cache empty too": {
+        "median_ms": 59.7,
+        "min_ms": 58.7,
+        "max_ms": 60.5
+      }
+    },
+    "utilization, month": {
+      "PostgreSQL's memory empty": {
+        "median_ms": 16.2,
+        "min_ms": 15.8,
+        "max_ms": 17.3
+      },
+      "again": {
+        "median_ms": 15.2,
+        "min_ms": 12.1,
+        "max_ms": 18.2
+      },
+      "file cache empty too": {
+        "median_ms": 23.4,
+        "min_ms": 21.1,
+        "max_ms": 23.8
+      }
+    },
+    "data quality, month": {
+      "PostgreSQL's memory empty": {
+        "median_ms": 23.2,
+        "min_ms": 22.4,
+        "max_ms": 24.1
+      },
+      "again": {
+        "median_ms": 23.3,
+        "min_ms": 21.4,
+        "max_ms": 23.8
+      },
+      "file cache empty too": {
+        "median_ms": 27.4,
+        "min_ms": 26.9,
+        "max_ms": 27.8
+      }
+    },
+    "overview, year": {
+      "PostgreSQL's memory empty": {
+        "median_ms": 260.0,
+        "min_ms": 249.5,
+        "max_ms": 378.1
+      },
+      "again": {
+        "median_ms": 234.8,
+        "min_ms": 228.9,
+        "max_ms": 280.0
+      },
+      "file cache empty too": {
+        "median_ms": 247.3,
+        "min_ms": 242.7,
+        "max_ms": 248.4
+      }
+    },
+    "throughput by day, year": {
+      "PostgreSQL's memory empty": {
+        "median_ms": 21.7,
+        "min_ms": 20.4,
+        "max_ms": 23.2
+      },
+      "again": {
+        "median_ms": 22.5,
+        "min_ms": 19.3,
+        "max_ms": 28.8
+      },
+      "file cache empty too": {
+        "median_ms": 28.3,
+        "min_ms": 27.7,
+        "max_ms": 31.5
+      }
+    },
+    "throughput by day and department, year": {
+      "PostgreSQL's memory empty": {
+        "median_ms": 35.8,
+        "min_ms": 34.7,
+        "max_ms": 41.3
+      },
+      "again": {
+        "median_ms": 31.5,
+        "min_ms": 27.9,
+        "max_ms": 55.4
+      },
+      "file cache empty too": {
+        "median_ms": 41.8,
+        "min_ms": 39.2,
+        "max_ms": 42.7
+      }
+    },
+    "turnaround times, year": {
+      "PostgreSQL's memory empty": {
+        "median_ms": 261.1,
+        "min_ms": 257.5,
+        "max_ms": 269.0
+      },
+      "again": {
+        "median_ms": 255.8,
+        "min_ms": 247.2,
+        "max_ms": 275.1
+      },
+      "file cache empty too": {
+        "median_ms": 269.3,
+        "min_ms": 259.5,
+        "max_ms": 272.5
+      }
+    },
+    "utilization, year": {
+      "PostgreSQL's memory empty": {
+        "median_ms": 32.5,
+        "min_ms": 30.0,
+        "max_ms": 74.9
+      },
+      "again": {
+        "median_ms": 28.7,
+        "min_ms": 24.5,
+        "max_ms": 33.1
+      },
+      "file cache empty too": {
+        "median_ms": 31.6,
+        "min_ms": 29.4,
+        "max_ms": 34.0
+      }
+    },
+    "data quality, year": {
+      "PostgreSQL's memory empty": {
+        "median_ms": 46.5,
+        "min_ms": 42.0,
+        "max_ms": 49.1
+      },
+      "again": {
+        "median_ms": 39.2,
+        "min_ms": 35.5,
+        "max_ms": 40.7
+      },
+      "file cache empty too": {
+        "median_ms": 48.0,
+        "min_ms": 47.0,
+        "max_ms": 50.0
       }
     }
   },
   "explain_analyze": {
     "tests per day, month": {
       "results": {
-        "median_ms": 22.2,
-        "min_ms": 18.99,
-        "max_ms": 25.01,
+        "median_ms": 17.15,
+        "min_ms": 16.96,
+        "max_ms": 23.81,
         "buffers": 1472,
         "scans": [
           "Bitmap Heap Scan",
@@ -750,10 +968,10 @@
         ]
       },
       "daily_tests": {
-        "median_ms": 1.29,
-        "min_ms": 1.17,
-        "max_ms": 1.65,
-        "buffers": 307,
+        "median_ms": 0.98,
+        "min_ms": 0.95,
+        "max_ms": 1.02,
+        "buffers": 305,
         "scans": [
           "Bitmap Heap Scan",
           "Bitmap Index Scan"
@@ -762,19 +980,19 @@
     },
     "tests per day, year": {
       "results": {
-        "median_ms": 201.08,
-        "min_ms": 199.62,
-        "max_ms": 245.3,
+        "median_ms": 201.64,
+        "min_ms": 196.93,
+        "max_ms": 231.67,
         "buffers": 16636,
         "scans": [
           "Seq Scan"
         ]
       },
       "daily_tests": {
-        "median_ms": 15.19,
-        "min_ms": 15.03,
-        "max_ms": 15.46,
-        "buffers": 702,
+        "median_ms": 15.05,
+        "min_ms": 15.02,
+        "max_ms": 15.19,
+        "buffers": 718,
         "scans": [
           "Seq Scan"
         ]
@@ -782,9 +1000,9 @@
     },
     "time in use per instrument, month": {
       "results": {
-        "median_ms": 45.98,
-        "min_ms": 39.48,
-        "max_ms": 51.79,
+        "median_ms": 39.52,
+        "min_ms": 39.15,
+        "max_ms": 39.71,
         "buffers": 1472,
         "scans": [
           "Bitmap Heap Scan",
@@ -794,10 +1012,10 @@
         ]
       },
       "instrument_days": {
-        "median_ms": 0.3,
-        "min_ms": 0.28,
-        "max_ms": 0.43,
-        "buffers": 66,
+        "median_ms": 0.26,
+        "min_ms": 0.25,
+        "max_ms": 0.29,
+        "buffers": 67,
         "scans": [
           "Bitmap Heap Scan",
           "Bitmap Index Scan"
@@ -806,9 +1024,9 @@
     },
     "time in use per instrument, year": {
       "results": {
-        "median_ms": 502.13,
-        "min_ms": 498.13,
-        "max_ms": 527.12,
+        "median_ms": 494.21,
+        "min_ms": 491.98,
+        "max_ms": 506.2,
         "buffers": 16636,
         "scans": [
           "Function Scan",
@@ -817,10 +1035,10 @@
         ]
       },
       "instrument_days": {
-        "median_ms": 3.93,
-        "min_ms": 3.88,
-        "max_ms": 4.07,
-        "buffers": 153,
+        "median_ms": 3.76,
+        "min_ms": 3.68,
+        "max_ms": 3.8,
+        "buffers": 158,
         "scans": [
           "Seq Scan"
         ]
@@ -828,9 +1046,9 @@
     },
     "turnaround times per department, month": {
       "sorted by PostgreSQL": {
-        "median_ms": 41.86,
-        "min_ms": 40.7,
-        "max_ms": 46.64,
+        "median_ms": 41.08,
+        "min_ms": 40.88,
+        "max_ms": 41.75,
         "buffers": 1472,
         "scans": [
           "Bitmap Heap Scan",
@@ -838,9 +1056,9 @@
         ]
       },
       "packed for NumPy": {
-        "median_ms": 16.34,
-        "min_ms": 15.86,
-        "max_ms": 16.86,
+        "median_ms": 16.43,
+        "min_ms": 16.28,
+        "max_ms": 16.62,
         "buffers": 1526,
         "scans": [
           "Bitmap Heap Scan",
@@ -850,18 +1068,18 @@
     },
     "turnaround times per department, year": {
       "sorted by PostgreSQL": {
-        "median_ms": 542.4,
-        "min_ms": 538.2,
-        "max_ms": 559.9,
+        "median_ms": 544.85,
+        "min_ms": 538.5,
+        "max_ms": 578.46,
         "buffers": 16636,
         "scans": [
           "Seq Scan"
         ]
       },
       "packed for NumPy": {
-        "median_ms": 88.77,
-        "min_ms": 87.54,
-        "max_ms": 103.38,
+        "median_ms": 87.74,
+        "min_ms": 86.94,
+        "max_ms": 90.15,
         "buffers": 16650,
         "scans": [
           "Seq Scan"
