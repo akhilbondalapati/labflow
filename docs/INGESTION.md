@@ -200,15 +200,18 @@ cases, such as progress updates and unknown codes, have tests of their own.
 
 ## Speed
 
-A million records take 76 seconds, or 13,857 records per second. The target was 1,000.
+A million records take 75 seconds, or 14,033 records per second. The target was 1,000.
 
-| Records | Median time | Records per second | Slowest run | Peak memory |
+| Records | Median time | Records per second | Slowest to fastest run | Peak memory |
 |---|---|---|---|---|
-| 10,000 | 0.72 s | 13,882 | 13,745 | 100 MB |
-| 100,000 | 6.51 s | 15,367 | 14,974 | 102 MB |
-| 1,047,403 | 75.6 s | 13,857 | 13,244 | 102 MB |
+| 10,000 | 0.76 s | 13,099 | 12,886 to 13,270 | 112 MB |
+| 100,000 | 6.75 s | 14,807 | 14,693 to 14,862 | 113 MB |
+| 500,000 | 35.3 s | 14,165 | 13,837 to 14,361 | 114 MB |
+| 1,047,403 | 74.6 s | 14,033 | 13,849 to 14,060 | 113 MB |
 
-It was 18,396 per second before results had totals per day. With and without their triggers, one after
+[BENCHMARKS.md](BENCHMARKS.md#ingestion) shows this as a chart, and explains a bug that one slow run revealed.
+
+It was 18,396 per second on 2026-12-27, before results had totals per day. With and without their triggers, one after
 another, the million took 74 and 76 s, and 61 and 62 s: about 22% more time, for answers that are
 several times as fast ([ADR 0013](adr/0013-daily-totals.md)).
 
@@ -217,25 +220,25 @@ database, a million results with their indexes take 208 MB, and their samples 60
 
 | Way of writing, 20,000 records | Records per second |
 |---|---|
-| Single inserts | 398 |
-| Batched inserts | 695 |
-| COPY | 14,696 |
+| Single inserts | 308 |
+| Batched inserts | 708 |
+| COPY | 14,193 |
 
 The triggers run once per statement, and only COPY writes a batch with one. Without them, the three
 reached 1,558, 10,676 and 19,232.
 
 | Batch size, 100,000 records | Records per second | Peak memory |
 |---|---|---|
-| 500 | 9,731 | 83 MB |
-| 2,000 | 14,325 | 89 MB |
-| 5,000 (default) | 15,479 | 102 MB |
-| 20,000 | 17,215 | 163 MB |
+| 500 | 9,583 | 95 MB |
+| 2,000 | 13,779 | 101 MB |
+| 5,000 (default) | 14,876 | 113 MB |
+| 20,000 | 15,944 | 174 MB |
 
-A larger batch gains about 11%, but needs more memory and loses more work when it is interrupted. The
+A larger batch gains about 7%, but needs more memory and loses more work when it is interrupted. The
 default therefore stays at 5,000.
 
-Most of the remaining time is spent in PostgreSQL. Python uses 2.5 of the 6.5 seconds for 100,000
-records. Checking the four composite foreign keys costs about 2.7 seconds, and
+For the million records, Python keeps a processor core busy for 26 of the 75 seconds, and PostgreSQL for 50. With
+100,000 records, checking the four composite foreign keys costs about 2.8 of 6.7 seconds, and
 [ADR 0008](adr/0008-copy-and-resumable-runs.md) explains why they stay.
 
 How this was measured:
@@ -253,7 +256,7 @@ How this was measured:
   per row.
 - Peak memory is that of the Python process, not of PostgreSQL.
 
-`make benchmark-ingestion` repeats it in about ten minutes.
+`make benchmark-ingestion` repeats it in about 12 minutes.
 
 ## Not built yet
 

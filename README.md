@@ -22,7 +22,7 @@ Built so far:
   chosen by measurement. See [the database guide](docs/DATABASE.md).
 - **Ingestion:** CSV and JSON files are validated row by row. Unusable rows are kept with a
   reason, and the result is checked against the answer key. An interrupted load continues
-  where it stopped. A million records take 76 seconds, about 14,000 per second, on a laptop
+  where it stopped. A million records take 75 seconds, about 14,000 per second, on a laptop
   (Apple M3 Pro, PostgreSQL in Docker). See
   [the ingestion guide](docs/INGESTION.md) for details and method.
 - **Analytics API:** throughput, turnaround times, backlog, instrument utilization and data
@@ -43,11 +43,13 @@ Built so far:
   [the guide](docs/FORECASTING.md).
 - **Uploads:** files are queued in PostgreSQL and ingested by a separate worker, so the API stays responsive.
   A killed worker continues where it stopped.
-- **Interface:** operations, analytics, anomalies, forecasts and ingestion. Each alert shows what was observed
+- **Benchmarks:** from 10,000 to a million records, with their spread, conditions and missed goals. They are shown in
+  the application and in [the benchmark guide](docs/BENCHMARKS.md).
+- **Interface:** operations, analytics, anomalies, forecasts, ingestion and performance. Each alert shows what was observed
   and expected around it. The filters are part of the address, so every view can be shared. Each chart is also a table that can be downloaded, and everything works
   with a keyboard. See [the interface guide](docs/INTERFACE.md).
 
-Large-scale benchmarks, end-to-end tests and the portfolio documentation are still missing. [DEVELOPMENT.md](DEVELOPMENT.md) has the
+End-to-end tests and the portfolio documentation are still missing. [DEVELOPMENT.md](DEVELOPMENT.md) has the
 roadmap.
 
 ## Run it
@@ -112,6 +114,7 @@ lists the other commands.
 - [Ingestion: validation, duplicates, interruptions and speed](docs/INGESTION.md)
 - [API: endpoints and what each metric means](docs/API.md)
 - [Performance: response times under load, before and after](docs/PERFORMANCE.md)
+- [Benchmarks: all measurements with charts, and how to repeat them](docs/BENCHMARKS.md)
 - [Interface: pages, filters and states](docs/INTERFACE.md)
 - [Anomaly detection: methods, alerts and evaluation](docs/ANOMALY_DETECTION.md)
 - [Forecasting: method, intervals and evaluation](docs/FORECASTING.md)

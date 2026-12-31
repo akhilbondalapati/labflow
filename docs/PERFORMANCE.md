@@ -2,8 +2,8 @@
 
 **In short:** on a year with a million results, 95% of the answers about a month arrive within 84 ms
 at the slowest endpoint, with ten clients asking without a pause. The target was 200 ms. Before
-this work, the slowest needed 377 ms. A full year still misses the target: 0.24 to 0.25 s for one
-client at the two slowest endpoints, and 1.0 to 1.3 s for ten.
+this work, the slowest needed 377 ms. A full year still misses the target: 0.22 to 0.25 s for one
+client at the two slowest endpoints, and 0.7 to 1.0 s for ten.
 
 ## Results
 
@@ -11,35 +11,35 @@ P95 in milliseconds, for questions about 30 days:
 
 | Endpoint | 10 clients, before | 10 clients, now | 30 clients, now |
 |---|---|---|---|
-| Overview | **377** | 77 | 164 |
-| Turnaround times | **333** | 84 | 192 |
-| Forecasts | **308** | 42 | 138 |
-| Utilization | **208** | 29 | 137 |
-| Throughput by day and department | **206** | 33 | 142 |
-| Throughput by hour | 184 | 66 | 164 |
-| Throughput by day | 177 | 26 | 134 |
-| Data quality | 145 | 43 | 141 |
-| Filters | 130 | 26 | 129 |
-| Samples of a day | 126 | 33 | 149 |
-| Anomalies | 73 | 25 | 114 |
-| Latest samples | 73 | 23 | 145 |
-| **Requests per second, all together** | 99 | 363 | 356 |
+| Overview | **377** | 73 | 148 |
+| Turnaround times | **333** | 84 | 164 |
+| Forecasts | **308** | 47 | 133 |
+| Utilization | **208** | 28 | 135 |
+| Throughput by day and department | **206** | 36 | 156 |
+| Throughput by hour | 184 | 66 | 172 |
+| Throughput by day | 177 | 24 | 138 |
+| Data quality | 145 | 36 | 128 |
+| Filters | 130 | 25 | 143 |
+| Samples of a day | 126 | 31 | 116 |
+| Anomalies | 73 | 26 | 105 |
+| Latest samples | 73 | 21 | 126 |
+| **Requests per second, all together** | 99 | 371 | 367 |
 
 More than 200 ms is bold. None of the requests failed. With 30 clients, the server is as busy as with
-ten, so requests wait for each other. The P99 of turnaround times is then 256 ms.
+ten, so requests wait for each other. The highest P99 is then 214 ms, for throughput by hour.
 
 P95 in milliseconds, for questions about a full year:
 
 | Endpoint | 1 client, before | 1 client, now | 10 clients, before | 10 clients, now |
 |---|---|---|---|---|
-| Overview | 1,216 | 238 | 3,951 | 957 |
-| Turnaround times | 1,916 | 254 | 5,957 | 1,309 |
-| Utilization | 545 | 20 | 1,994 | 116 |
-| Throughput by day and department | 391 | 20 | 1,207 | 130 |
-| Throughput by day | 324 | 14 | 1,046 | 94 |
-| Data quality | 151 | 23 | 450 | 149 |
+| Overview | 1,216 | 223 | 3,951 | 682 |
+| Turnaround times | 1,916 | 250 | 5,957 | 994 |
+| Utilization | 545 | 19 | 1,994 | 126 |
+| Throughput by day and department | 391 | 23 | 1,207 | 128 |
+| Throughput by day | 324 | 15 | 1,046 | 91 |
+| Data quality | 151 | 23 | 450 | 140 |
 
-P50, P99 and each round are in [api_benchmark.json](../benchmarks/results/api_benchmark.json) and
+"Before" was measured on 2026-12-30, and "now" on 2026-12-31. P50, P99 and each round are in [api_benchmark.json](../benchmarks/results/api_benchmark.json) and
 [api_benchmark_before.json](../benchmarks/results/api_benchmark_before.json).
 
 ## What was slow, and what helped
@@ -50,9 +50,9 @@ little.** There had to be less to calculate.
 
 | Question | Before | Now | Before, year | Now, year |
 |---|---|---|---|---|
-| Tests per day | 22 ms | 1.3 ms | 201 ms | 15 ms |
-| Time in use per instrument | 46 ms | 0.3 ms | 502 ms | 3.9 ms |
-| Turnaround times per department | 42 ms | 16 ms | 542 ms | 89 ms |
+| Tests per day | 17 ms | 1.0 ms | 202 ms | 15 ms |
+| Time in use per instrument | 40 ms | 0.3 ms | 494 ms | 3.8 ms |
+| Turnaround times per department | 41 ms | 16 ms | 545 ms | 88 ms |
 
 These are database times, one query at a time, from `EXPLAIN ANALYZE`. The median of nine runs.
 
@@ -70,6 +70,23 @@ These are database times, one query at a time, from `EXPLAIN ANALYZE`. The media
 million records ([numbers](INGESTION.md#speed)). A file whose rows are spread over a whole year is the
 worst case: about 0.9 s more per batch of 5,000.
 
+## The first answer after a restart
+
+Median time of an answer about a month, for one client. What is in memory differs:
+
+| Question | Nothing | Files, but not PostgreSQL's memory | Everything |
+|---|---|---|---|
+| Overview | 68 ms | 57 ms | 52 ms |
+| Turnaround times | 60 ms | 57 ms | 48 ms |
+| Data quality | 27 ms | 23 ms | 23 ms |
+| Utilization | 23 ms | 16 ms | 15 ms |
+| Throughput by day and department | 23 ms | 19 ms | 17 ms |
+| Throughput by day | 21 ms | 14 ms | 14 ms |
+
+An empty cache therefore costs little. Before each measurement, PostgreSQL's pages are removed from its own memory, and
+in the first column from the file cache of Docker's Linux too. macOS may still keep parts of the virtual disk, so a real
+restart of the computer could be slower.
+
 ## Method
 
 - **Load:** each client sends its next request as soon as it has an answer. Ten clients therefore mean
@@ -86,7 +103,7 @@ worst case: about 0.9 s more per batch of 5,000.
   Docker with 4 CPUs and default settings. Data is in memory. This is a local measurement without
   a network. A deployed system would give other numbers.
 
-`make benchmark-api` repeats it in about four minutes.
+`make benchmark-api` repeats it in about five minutes.
 
 ## Are the answers still the same?
 
@@ -104,4 +121,3 @@ worst case: about 0.9 s more per batch of 5,000.
   have to be sent to the API. Remembering answers until the next ingestion would be the next step, if
   people really look at whole years.
 - **Hourly throughput, and utilization for one test category,** still read every result of the period.
-- **An empty cache** was not measured. The first question after a restart is slower.

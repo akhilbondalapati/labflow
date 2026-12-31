@@ -1,6 +1,6 @@
 # Interface
 
-A React application with six pages, and one more for each alert and each ingested file. With the stack running, it is at <http://127.0.0.1:8081>.
+A React application with seven pages, and one more for each alert and each ingested file. With the stack running, it is at <http://127.0.0.1:8081>.
 
 | Page | Shows |
 |---|---|
@@ -11,6 +11,7 @@ A React application with six pages, and one more for each alert and each ingeste
 | Forecasts | The next seven days with their interval, the last four weeks against their forecasts, the busiest day and hours, departments, laboratories or instruments by day, and how good the forecasts are |
 | Ingestion | Upload, all jobs with their counts and speed, rejected rows per day, and the reasons |
 | One job | Progress and counts, why rows were rejected, and the rejected rows as they were received |
+| Performance | Stored records and response times of this installation, and the results of the benchmarks against their goals |
 | System status | Whether the API and the database answer |
 
 ## Filters
@@ -39,6 +40,9 @@ Days, laboratory, department, instrument and test category apply to everything o
 - **The busiest hours** are the three hours of the day in which most tests arrived in the last four weeks.
   Forecasts are made per day, so this is what happened and not a prediction.
 - **"Usual error"** is the average distance between forecast and reality as a share of the workload (WAPE).
+- **The performance page keeps two things apart.** "This installation, now" is measured while you look. Benchmarks
+  were measured once, under known conditions, and say when, where and with which code. Missed goals are shown like
+  the others.
 - **All times are UTC.**
 
 ## States
