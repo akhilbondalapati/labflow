@@ -1,7 +1,7 @@
 extend = "../backend/pyproject.toml"
 
 [lint.isort]
-known-first-party = ["anomaly_benchmark", "anomaly_methods", "anomaly_scoring", "api_benchmark", "app", "evaluation_datasets", "forecast_benchmark", "forecast_methods", "forecast_scoring", "index_benchmark", "ingestion_benchmark", "named_queries"]
+known-first-party = ["anomaly_benchmark", "anomaly_methods", "anomaly_scoring", "api_benchmark", "app", "charts", "environment", "evaluation_datasets", "forecast_benchmark", "forecast_methods", "forecast_scoring", "index_benchmark", "ingestion_benchmark", "named_queries"]
 
 [lint.per-file-ignores]
 # Statements are built from constants in this folder, never from outside input.

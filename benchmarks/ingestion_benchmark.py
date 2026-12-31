@@ -8,16 +8,13 @@ its own, connected as the API's restricted role, exactly as `make ingest` does.
 import argparse
 import json
 import os
-import platform
 import resource
-import shutil
 import statistics
 import subprocess
 import sys
 import tempfile
 import time
 from collections.abc import Callable, Sequence
-from datetime import UTC, datetime
 from itertools import islice
 from pathlib import Path
 from typing import Any
@@ -29,6 +26,7 @@ from app.ingestion import loading
 from app.ingestion.catalog import DEFAULT_CATALOG, read_catalog, store_catalog
 from app.ingestion.pipeline import DEFAULT_BATCH_SIZE, ingest, ingestion_engine
 from app.migrate import MigrationSettings, migrate
+from environment import database_container, database_cpu_seconds, describe, today
 
 
 def insert_singly(connection: Connection, target: Table, rows: Sequence[loading.Row]) -> None:
@@ -89,11 +87,38 @@ def eight_laboratories(folder: Path) -> Path:
     return path
 
 
-def output(*command: str) -> str:
-    """What a program prints, or nothing if it is not installed."""
-    if not shutil.which(command[0]):
-        return ""
-    return subprocess.run(command, capture_output=True, text=True, check=False).stdout.strip()
+def summary(runs: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Several runs of the same thing: the middle one, and how far the others are from it."""
+    records = runs[0]["records"]
+    seconds = [run["seconds"] for run in runs]
+    entry = {
+        "records": records,
+        "seconds": [round(s, 2) for s in seconds],
+        "median_seconds": round(statistics.median(seconds), 2),
+        "median_records_per_second": round(records / statistics.median(seconds)),
+        "slowest_records_per_second": round(records / max(seconds)),
+        "fastest_records_per_second": round(records / min(seconds)),
+        "python_cpu_seconds": round(
+            statistics.median(run["python_cpu_seconds"] for run in runs), 2
+        ),
+        "peak_memory_mb": round(max(run["peak_memory_mb"] for run in runs)),
+        "database_mb": runs[-1]["database_mb"],
+    }
+    database = [run["database_cpu_seconds"] for run in runs]
+    if None not in database:
+        entry["database_cpu_seconds"] = round(statistics.median(database), 2)
+    return entry
+
+
+STORED = ("test_results", "samples", "rejected_records", "daily_tests", "instrument_days")
+
+
+def sizes(connection: Connection) -> dict[str, float]:
+    """Megabytes of the tables that grow with every file, each with its indexes."""
+    size = "SELECT pg_total_relation_size('{}') / 1048576.0"
+    return {
+        table: round(float(connection.scalar(text(size.format(table))) or 0), 1) for table in STORED
+    }
 
 
 def main() -> None:
@@ -110,15 +135,19 @@ def main() -> None:
     with admin.connect() as connection:
         connection.execute(text("DROP DATABASE IF EXISTS labflow_benchmark WITH (FORCE)"))
         connection.execute(text("CREATE DATABASE labflow_benchmark"))
-        version = connection.scalar(text("SHOW server_version"))
+        environment = describe(
+            connection,
+            "local, PostgreSQL in Docker, one ingestion and no other load",
+            f"{DEFAULT_BATCH_SIZE} rows per batch unless stated, image defaults",
+        )
+    container = database_container()
     urls = [url.render_as_string(hide_password=False) for url in (owner_url, api_url)]
     migrate(MigrationSettings.model_validate(
         {"migration_database_url": urls[0], "database_url": urls[1]}))  # fmt: skip
-    environment = {**os.environ, "LABFLOW_DATABASE_URL": urls[1]}
+    variables = {**os.environ, "LABFLOW_DATABASE_URL": urls[1]}
 
     owner = create_engine(owner_url, isolation_level="AUTOCOMMIT")
     measured: dict[str, list[dict[str, Any]]] = {}
-    sizes: dict[str, float] = {}
     counts: dict[int, list[int]] = {}
     with tempfile.TemporaryDirectory() as name, owner.connect() as connection:
         folder = Path(name)
@@ -140,7 +169,7 @@ def main() -> None:
                         part.writelines(islice(full, rows + 1))  # and the header
             connection.execute(
                 text("TRUNCATE test_results, samples, reagent_batches, rejected_records,"
-                     " ingestion_runs")
+                     " ingestion_runs, daily_tests, instrument_days")
             )  # fmt: skip
             removed = [] if foreign_keys else connection.execute(text(FOREIGN_KEYS)).all()
             for key in removed:
@@ -148,16 +177,18 @@ def main() -> None:
             # Otherwise the disk may still be busy with the run before.
             connection.execute(text("CHECKPOINT"))
             command = [sys.executable, __file__, "--once", method, str(source), str(batch_size)]
-            result = json.loads(subprocess.check_output(command, env=environment, text=True))
+            before = database_cpu_seconds(container)
+            result = json.loads(subprocess.check_output(command, env=variables, text=True))
+            after = database_cpu_seconds(container)
+            result["database_cpu_seconds"] = (
+                None if before is None or after is None else after - before
+            )
+            result["database_mb"] = sizes(connection)
             # Every method and setting has to do the same work.
             found = result.pop("counts")
             assert counts.setdefault(found[0], found) == found
             measured.setdefault(label, []).append({"records": found[0], **result})
             print(f"{label:32} {result['seconds']:7.2f} s", flush=True)
-            if rows is None:
-                for table in ("test_results", "samples", "rejected_records"):
-                    size = text(f"SELECT pg_total_relation_size('{table}') / 1048576.0")
-                    sizes[table] = round(float(connection.scalar(size) or 0), 1)
             if removed:
                 connection.execute(text("TRUNCATE test_results"))
             for key in removed:
@@ -172,41 +203,18 @@ def main() -> None:
             for batch_size in (500, 2_000, 5_000, 20_000):
                 measure(f"batch size: {batch_size}", 100_000, batch_size=batch_size)
             measure("foreign keys: without", 100_000, foreign_keys=False)
-            for rows in (10_000, 100_000, None):
+            for rows in (10_000, 100_000, 500_000, None):
                 measure(f"records: {rows or 'all'}", rows)
     owner.dispose()
     with admin.connect() as connection:
         connection.execute(text("DROP DATABASE labflow_benchmark WITH (FORCE)"))
     admin.dispose()
 
-    results = {}
-    for label, runs in measured.items():
-        seconds = [run["seconds"] for run in runs]
-        median = statistics.median(seconds)
-        results[label] = {
-            "records": runs[0]["records"],
-            "seconds": [round(s, 2) for s in seconds],
-            "median_seconds": round(median, 2),
-            "median_records_per_second": round(runs[0]["records"] / median),
-            "slowest_records_per_second": round(runs[0]["records"] / max(seconds)),
-            "python_cpu_seconds": round(
-                statistics.median(run["python_cpu_seconds"] for run in runs), 2
-            ),
-            "peak_memory_mb": round(max(run["peak_memory_mb"] for run in runs)),
-        }
-    docker = output("docker", "info", "--format", "{{.NCPU}} CPUs, {{.MemTotal}} bytes of memory")
+    results = {label: summary(runs) for label, runs in measured.items()}
     report = {
-        "date": datetime.now(UTC).date().isoformat(),
-        "environment": {
-            "where": "local, PostgreSQL in Docker, one ingestion and no other load",
-            "cpu": output("sysctl", "-n", "machdep.cpu.brand_string") or platform.processor(),
-            "docker": docker,
-            "postgresql": version,
-            "python": platform.python_version(),
-            "settings": "image defaults",
-        },
+        "date": today(),
+        "environment": environment,
         "default_batch_size": DEFAULT_BATCH_SIZE,
-        "total_mb_with_indexes": sizes,
         "counts_received_accepted_rejected_duplicates": list(counts.values()),
         "results": results,
     }

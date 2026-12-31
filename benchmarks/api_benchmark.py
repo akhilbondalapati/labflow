@@ -10,7 +10,6 @@ import hashlib
 import http.client
 import json
 import os
-import platform
 import random
 import socket
 import statistics
@@ -38,9 +37,11 @@ from app.forecasting.store import run_forecast
 from app.ingestion.catalog import read_catalog, store_catalog
 from app.ingestion.pipeline import ingest, ingestion_engine
 from app.migrate import MigrationSettings, migrate
+from environment import database_container, forget, today
+from environment import describe as environment_of
 from evaluation_datasets import urls_of
 from index_benchmark import measure
-from ingestion_benchmark import eight_laboratories, output
+from ingestion_benchmark import eight_laboratories
 
 DATABASE = "labflow_api_benchmark"
 LABORATORIES = [f"LAB-{n:02}" for n in range(1, 9)]
@@ -303,6 +304,45 @@ def explain() -> dict[str, Any]:
     return found
 
 
+# Whether the files of the database are forgotten too, and not only PostgreSQL's own memory.
+COLD = {"PostgreSQL's memory empty": False, "file cache empty too": True}
+
+
+def compare_first_answers(port: int, container: str, rounds: int) -> dict[str, Any]:
+    """The first answer with nothing in memory, and the second one to the same question."""
+    owner = create_engine(urls_of(DATABASE)[0], isolation_level="AUTOCOMMIT")
+    found: dict[str, dict[str, list[float]]] = {}
+    with owner.connect() as connection:
+        for _ in range(rounds):
+            for days in (MONTH, YEAR):
+                query = urlencode({
+                    "start_date": (LAST_DAY - timedelta(days=days - 1)).isoformat(),
+                    "end_date": LAST_DAY.isoformat(),
+                })  # fmt: skip
+                for kind, (path, fixed) in ANALYTICS.items():
+                    extra = f"&{urlencode(fixed)}" if fixed else ""
+                    request = Request(kind, f"/api/v1{path}?{query}{extra}")
+                    name = f"{kind}, {'month' if days == MONTH else 'year'}"
+                    for state, files in COLD.items():
+                        forget(connection, container, files)
+                        for when in (state, "again"):
+                            ((answer,), _) = send(port, [request], 1)
+                            assert answer.status == 200, answer
+                            found.setdefault(name, {}).setdefault(when, []).append(answer.ms)
+    owner.dispose()
+    return {
+        name: {
+            when: {
+                "median_ms": round(statistics.median(times), 1),
+                "min_ms": round(min(times), 1),
+                "max_ms": round(max(times), 1),
+            }
+            for when, times in states.items()
+        }
+        for name, states in found.items()
+    }
+
+
 SCENARIOS = {
     # The target of 200 ms is judged by the first one. The others show where the limits are.
     "month, 10 clients": (MONTH, 10, 60),
@@ -326,14 +366,20 @@ def main() -> None:
         prepare(args.source)
     with owner.connect() as connection:
         rows = connection.scalar(text("SELECT count(*) FROM test_results"))
-        version = connection.scalar(text("SHOW server_version"))
+        environment = environment_of(
+            connection,
+            "local. The API and its clients on the host, PostgreSQL in Docker",
+            "one API process, image defaults, warm cache unless stated",
+        )
     owner.dispose()
     alternatives = explain()
     for question, ways in alternatives.items():
         times = ", ".join(f"{way} {found['median_ms']} ms" for way, found in ways.items())
         print(f"{question}: {times}", flush=True)
 
+    container = database_container()
     scenarios: dict[str, Any] = {}
+    first_answers: dict[str, Any] = {}
     digests: dict[str, set[str]] = defaultdict(set)
     with api_server() as port:
         for name, (days, clients, each) in SCENARIOS.items():
@@ -354,22 +400,21 @@ def main() -> None:
                     flush=True,
                 )
 
+        if container:
+            first_answers = compare_first_answers(port, container, rounds=5)
+            for question, states in first_answers.items():
+                times = ", ".join(f"{state} {e['median_ms']} ms" for state, e in states.items())
+                print(f"{question}: {times}", flush=True)
+
     report = {
-        "date": datetime.now(UTC).date().isoformat(),
-        "environment": {
-            "where": "local. The API and its clients on the host, PostgreSQL in Docker",
-            "cpu": output("sysctl", "-n", "machdep.cpu.brand_string") or platform.processor(),
-            "docker": output("docker", "info", "--format",
-                             "{{.NCPU}} CPUs, {{.MemTotal}} bytes of memory"),
-            "postgresql": version,
-            "python": platform.python_version(),
-            "settings": "one API process, image defaults, warm cache",
-        },
+        "date": today(),
+        "environment": environment,
         "test_results_rows": rows,
         # The same question must have the same answer, whoever asks at the same time.
         "questions_with_changing_answers": sum(len(found) > 1 for found in digests.values()),
         "target_p95_ms": TARGET_MS,
         "scenarios": scenarios,
+        "first_answers": first_answers,
         "explain_analyze": alternatives,
     }  # fmt: skip
     args.out.write_text(json.dumps(report, indent=2) + "\n")

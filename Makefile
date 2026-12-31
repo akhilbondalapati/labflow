@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down watch logs dev-api dev-worker dev-web migrate data data-week data-million ingest detect forecast types benchmark-indexes benchmark-ingestion benchmark-api benchmark-anomalies benchmark-forecasts check lint test test-unit build
+.PHONY: help setup up down watch logs dev-api dev-worker dev-web migrate data data-week data-million ingest detect forecast types benchmark benchmark-indexes benchmark-ingestion benchmark-api benchmark-anomalies benchmark-forecasts check lint test test-unit build
 
 help: ## Show this help
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
@@ -62,18 +62,20 @@ types: ## Generate the frontend's types from the API (run it after changing the 
 	cd backend && uv run python -m app.openapi
 	cd frontend && npm run types
 
+benchmark: benchmark-indexes benchmark-ingestion benchmark-api benchmark-anomalies benchmark-forecasts ## Run all benchmarks, one after another (about 25 minutes)
+
 benchmark-indexes: ## Time the named queries with and without indexes (about 1 minute)
 	cd simulation && uv run python -m labsim --config configs/clean-million.toml --out ../data/clean-million --force
 	docker compose up --detach --wait db
 	cd backend && PYTHONPATH=.:../benchmarks uv run --env-file ../.env python ../benchmarks/index_benchmark.py \
 		../data/clean-million/source/records.csv --out ../benchmarks/results/index_benchmark.json
 
-benchmark-ingestion: data-million ## Time ingestion by method, batch size and file size (about 10 minutes)
+benchmark-ingestion: data-million ## Time ingestion by method, batch size and file size (about 12 minutes)
 	docker compose up --detach --wait db
 	cd backend && PYTHONPATH=.:../benchmarks uv run --env-file ../.env python ../benchmarks/ingestion_benchmark.py \
 		../data/million/source/records.csv --out ../benchmarks/results/ingestion_benchmark.json
 
-benchmark-api: data-million ## Time the API with several clients at once (about 4 minutes)
+benchmark-api: data-million ## Time the API with several clients at once (about 5 minutes)
 	docker compose up --detach --wait db
 	cd backend && PYTHONPATH=.:../benchmarks uv run --env-file ../.env python ../benchmarks/api_benchmark.py \
 		../data/million/source/records.csv --out ../benchmarks/results/api_benchmark.json

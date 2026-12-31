@@ -7,10 +7,8 @@ it on every run.
 import argparse
 import json
 import os
-import platform
 import statistics
-import subprocess
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +16,8 @@ from alembic import command
 from sqlalchemy import Connection, create_engine, make_url, text
 
 from app.migrate import alembic_config
-from named_queries import QUERIES
+from environment import describe, today
+from named_queries import INDEXES, QUERIES
 
 TIMES_BRIN = "test_results USING brin (arrived_at, completed_at) WITH (pages_per_range = 32)"
 
@@ -58,6 +57,23 @@ CANDIDATES: dict[str, dict[str, str]] = {
         "covering": "test_results (arrived_at) INCLUDE (laboratory_id, department_id)",
     },
 }
+
+# What the schema calls the candidates that it uses.
+IN_THE_SCHEMA = {
+    "ix_test_results_times": "times_brin",
+    "ix_test_results_open": "open_partial",
+    "ix_test_results_sample": "sample",
+}
+
+
+def chosen(query: str, candidates: dict[str, str]) -> str | None:
+    """The candidate that the schema has for this query, if any."""
+    return next(
+        (IN_THE_SCHEMA[index] for index, queries in INDEXES.items()
+         if query in queries and IN_THE_SCHEMA[index] in candidates),
+        None,
+    )  # fmt: skip
+
 
 # The same question, answered from a fully normalized schema with arrival times only on samples.
 JOINED_TURNAROUND = """
@@ -171,7 +187,11 @@ def main() -> None:
     with admin.connect() as connection:
         connection.execute(text("DROP DATABASE IF EXISTS labflow_benchmark WITH (FORCE)"))
         connection.execute(text("CREATE DATABASE labflow_benchmark"))
-        version = connection.scalar(text("SHOW server_version"))
+        environment = describe(
+            connection,
+            "local, PostgreSQL in Docker, warm cache",
+            "one query at a time, image defaults",
+        )
 
     engine = create_engine(server.set(database="labflow_benchmark"))
     with engine.begin() as connection:
@@ -218,21 +238,15 @@ def main() -> None:
                     }
                 connection.execute(text("DROP INDEX candidate"))
 
-    # macOS only. Elsewhere the general processor name is used.
-    sysctl = Path("/usr/sbin/sysctl")
-    command_line = [str(sysctl), "-n", "machdep.cpu.brand_string"]
-    chip = subprocess.check_output(command_line, text=True).strip() if sysctl.exists() else ""
     report = {
-        "date": datetime.now(UTC).date().isoformat(),
-        "environment": {
-            "where": "local, PostgreSQL in Docker, warm cache",
-            "cpu": chip or platform.processor(),
-            "postgresql": version,
-            "settings": "image defaults",
-        },
+        "date": today(),
+        "environment": environment,
         "test_results_rows": rows,
         "table_mb": {name: round(float(size or 0), 1) for name, size in sizes.items()},
         "runs_per_measurement": args.runs,
+        "in_the_schema": {
+            query: used for query, found in CANDIDATES.items() if (used := chosen(query, found))
+        },
         "queries": results,
     }
     args.out.write_text(json.dumps(report, indent=2) + "\n")
