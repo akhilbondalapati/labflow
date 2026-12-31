@@ -174,6 +174,7 @@ CHECKS: list[tuple[str, str, Values]] = [
     ("times_match_status", "ingestion_runs", {"status": "running"}),
     ("times_match_status", "ingestion_runs", {"status": "succeeded", "started_at": T0}),
     ("times_match_status", "ingestion_runs", {"status": "running", **FINISHED}),
+    ("times_match_status", "ingestion_runs", {"status": "pending", **FINISHED}),
     ("times_ordered", "ingestion_runs",
      {"status": "succeeded", "started_at": T0, "finished_at": T0 - HOUR}),
     ("error_matches_status", "ingestion_runs", {"status": "failed", **FINISHED}),

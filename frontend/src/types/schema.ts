@@ -308,7 +308,12 @@ export interface paths {
          */
         get: operations["list_jobs_api_v1_ingestion_jobs_get"];
         put?: never;
-        post?: never;
+        /**
+         * Create Job
+         * @description Upload a file. The body is the file itself. The answer comes before the file is ingested, so
+         *     ask for the job again to follow it.
+         */
+        post: operations["create_job_api_v1_ingestion_jobs_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -475,6 +480,11 @@ export interface components {
                 [key: string]: unknown;
             };
             /**
+             * Series
+             * @description every hour from a week before the alert to a day after it. null if it was found before LabFlow stored this, until the next detection
+             */
+            series: components["schemas"]["AnomalyPoint"][] | null;
+            /**
              * Related
              * @description other alerts in the same department at the same time, at most 20
              */
@@ -534,6 +544,29 @@ export interface components {
             next_after: number | null;
             /** @description null if the data was never checked */
             detector: components["schemas"]["Detector"] | null;
+        };
+        /**
+         * AnomalyPoint
+         * @description What the detector saw at a full hour, looking back over the hours of its window.
+         */
+        AnomalyPoint: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Observed
+             * @description null if there was nothing to measure
+             */
+            observed: number | null;
+            /** Expected */
+            expected: number | null;
+            /**
+             * Score
+             * @description null if another alert covers this
+             */
+            score: number | null;
         };
         /**
          * Backlog
@@ -2137,6 +2170,87 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_IngestionJob_"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_job_api_v1_ingestion_jobs_post: {
+        parameters: {
+            query: {
+                /** @description Name of the file. Its ending says how to read it: .csv, .jsonl or .json */
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Known already, so nothing will change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngestionJob"];
+                };
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngestionJob"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Unprocessable Entity */

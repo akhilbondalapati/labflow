@@ -128,6 +128,7 @@ def _store(
                 "severity": max((alert.severity for alert in now), key=SEVERITIES.index),
                 "evidence": old.evidence
                 | {"peak": max((a.evidence["peak"] for a in now), key=lambda p: p["score"])},
+                "series": min(now, key=lambda a: a.detected_at).series,
             }
         elif old.resolved_at is None:
             # Corrected or additional data no longer supports it.
@@ -158,5 +159,5 @@ def _as_row(alert: Alert, model: int) -> dict[str, Any]:
         "window_start": alert.window_start, "window_end": alert.window_end,
         "detected_at": alert.detected_at, "resolved_at": alert.resolved_at,
         "score": alert.score, "observed": alert.observed, "expected": alert.expected,
-        "evidence": alert.evidence,
+        "evidence": alert.evidence, "series": alert.series,
     }  # fmt: skip

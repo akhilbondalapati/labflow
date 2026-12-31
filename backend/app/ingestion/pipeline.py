@@ -5,7 +5,7 @@ import logging
 import time
 from collections import Counter
 from collections.abc import Iterator, Sequence
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 from dataclasses import asdict, dataclass, field
 from itertools import batched, dropwhile
 from pathlib import Path
@@ -53,6 +53,13 @@ INTERRUPTED = "the process stopped before the run was finished"
 
 class IngestionBusyError(Exception):
     """Another process is ingesting. Two at once could both accept the same record."""
+
+
+@dataclass(frozen=True, slots=True)
+class Source:
+    path: Path
+    name: str  # an uploaded file is not stored under the name it had
+    format: SourceFormat
 
 
 @dataclass(slots=True)
@@ -118,23 +125,44 @@ def ingest(
     batch_size: int = DEFAULT_BATCH_SIZE,
     again: bool = False,
 ) -> Iterator[RunSummary]:
+    """Ingest files, and all files of folders. See `ingest_sources`."""
+    sources = [Source(path, path.name, detect_format(path)) for path in find_files(paths)]
+    return ingest_sources(engine, sources, batch_size, again)
+
+
+def ingest_sources(
+    engine: Engine,
+    sources: Sequence[Source],
+    batch_size: int = DEFAULT_BATCH_SIZE,
+    again: bool = False,
+) -> Iterator[RunSummary]:
     """Ingest files one after another. Files that were already ingested are skipped, and an
     unfinished one continues where it stopped, so repeating a call is always safe.
 
     A file that cannot be read to its end is reported in its summary and does not hold up the
     files after it. A database error ends the whole ingestion, because it would hit them too.
     """
-    files = find_files(paths)
+    with _only_ingestion(engine) as connection:
+        _close_abandoned_runs(connection)
+        catalog = load_catalog(connection)
+        connection.commit()
+        for source in sources:
+            yield _ingest_file(connection, source, catalog, batch_size, again)
+
+
+def close_abandoned_runs(engine: Engine) -> None:
+    with _only_ingestion(engine) as connection:
+        _close_abandoned_runs(connection)
+
+
+@contextmanager
+def _only_ingestion(engine: Engine) -> Iterator[Connection]:
     with engine.connect() as connection:
         if not connection.scalar(select(func.pg_try_advisory_lock(INGESTION_LOCK))):
             raise IngestionBusyError("another ingestion is running")
         connection.commit()
         try:
-            _close_abandoned_runs(connection)
-            catalog = load_catalog(connection)
-            connection.commit()
-            for path in files:
-                yield _ingest_file(connection, path, catalog, batch_size, again)
+            yield connection
         finally:
             # The lock belongs to the session, which would otherwise return to the pool.
             connection.invalidate()
@@ -155,19 +183,22 @@ def _close_abandoned_runs(connection: Connection) -> None:
 
 
 def _open_run(
-    connection: Connection, name: str, source_format: SourceFormat, digest: str, again: bool
+    connection: Connection, source: Source, digest: str, again: bool
 ) -> tuple[RunSummary, int]:
     """Start or continue the run of a file. Also returns the last line already stored."""
-    summary = RunSummary(name)
+    summary = RunSummary(source.name)
     runs = connection.execute(
         select(RUNS)
         # The same bytes read as another format would have other line numbers.
-        .where(RUNS.c.source_sha256 == digest, RUNS.c.source_format == source_format.value)
+        .where(RUNS.c.source_sha256 == digest, RUNS.c.source_format == source.format.value)
         .order_by(RUNS.c.id.desc())
     ).all()
     if runs and not again:
         run = runs[0]
-        if any(earlier.status is RunStatus.SUCCEEDED for earlier in runs):
+        # A pending run was asked for, so it must not be left waiting.
+        if run.status is not RunStatus.PENDING and any(
+            earlier.status is RunStatus.SUCCEEDED for earlier in runs
+        ):
             summary.skipped = True
             return summary, 0
         connection.execute(
@@ -195,8 +226,8 @@ def _open_run(
     summary.run_id = connection.scalars(
         insert(RUNS)
         .values(
-            source_name=name,
-            source_format=source_format.value,
+            source_name=source.name,
+            source_format=source.format.value,
             source_sha256=digest,
             status=RunStatus.RUNNING,
             started_at=func.now(),
@@ -208,22 +239,21 @@ def _open_run(
 
 
 def _ingest_file(
-    connection: Connection, path: Path, catalog: Catalog, batch_size: int, again: bool
+    connection: Connection, source: Source, catalog: Catalog, batch_size: int, again: bool
 ) -> RunSummary:
     began = time.monotonic()
-    source_format = detect_format(path)
-    with path.open("rb") as file:
+    with source.path.open("rb") as file:
         digest = hashlib.file_digest(file, "sha256").hexdigest()
         file.seek(0)
         with connection.begin():
-            summary, last_line = _open_run(connection, path.name, source_format, digest, again)
+            summary, last_line = _open_run(connection, source, digest, again)
         if summary.skipped:
-            logger.info("file was already ingested", extra={"fields": {"source": path.name}})
+            logger.info("file was already ingested", extra={"fields": {"source": source.name}})
             return summary
 
         earlier = summary.seconds
         try:
-            rows = dropwhile(lambda row: row.line <= last_line, read_rows(file, source_format))
+            rows = dropwhile(lambda row: row.line <= last_line, read_rows(file, source.format))
             for batch in batched(rows, batch_size):
                 # Rows, rejections and counts are committed together or not at all.
                 with connection.begin():
@@ -248,6 +278,8 @@ def _ingest_file(
 
 
 def _describe(error: BaseException) -> str:
+    if isinstance(error, KeyboardInterrupt | SystemExit):
+        return INTERRUPTED
     # The text of a database error repeats the rows it was given. They do not belong here.
     return type(getattr(error, "orig", None) or error).__name__
 

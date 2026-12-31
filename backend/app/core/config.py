@@ -1,5 +1,6 @@
 """Application settings, read from LABFLOW_* environment variables."""
 
+from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import Field, PostgresDsn, UrlConstraints
@@ -25,3 +26,7 @@ class Settings(BaseSettings):
     db_pool_timeout_s: float = Field(default=5.0, gt=0)
     db_connect_timeout_s: int = Field(default=3, ge=2)
     db_statement_timeout_ms: int = Field(default=10_000, ge=1)
+
+    # Shared by the API, which receives files, and the worker, which ingests and deletes them.
+    upload_dir: Path = Path("../data/uploads")
+    max_upload_mb: int = Field(default=250, ge=1)

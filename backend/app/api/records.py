@@ -167,7 +167,7 @@ def get_sample(connection: Database, code: Annotated[Code, Path()]) -> SampleDet
     )
 
 
-def _job(row: Row[Any]) -> dict[str, Any]:
+def job_fields(row: Row[Any]) -> dict[str, Any]:
     fields = dict(row._mapping)
     seconds = row.active_seconds
     return fields | {"records_per_second": round(row.received / seconds, 1) if seconds else None}
@@ -180,7 +180,7 @@ def list_jobs(connection: Database, query: Annotated[JobQuery, Query()]) -> Page
     if query.status is not None:
         wanted = wanted.where(IngestionRun.status == query.status)
     rows, next_after = _newest_first(connection, wanted, IngestionRun.id, query.limit, query.after)
-    return Page(items=[IngestionJob(**_job(row)) for row in rows], next_after=next_after)
+    return Page(items=[IngestionJob(**job_fields(row)) for row in rows], next_after=next_after)
 
 
 @router.get("/ingestion/jobs/{job_id}", tags=["ingestion"])
@@ -198,7 +198,7 @@ def get_job(connection: Database, job_id: Identifier) -> IngestionJobDetail:
         .group_by(RejectedRecord.reason)
         .order_by(count.desc(), RejectedRecord.reason)
     )
-    return IngestionJobDetail(**_job(row), reasons={row[0]: row[1] for row in reasons})
+    return IngestionJobDetail(**job_fields(row), reasons={row[0]: row[1] for row in reasons})
 
 
 @router.get("/ingestion/jobs/{job_id}/errors", tags=["ingestion"])

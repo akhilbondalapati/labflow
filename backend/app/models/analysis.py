@@ -118,6 +118,9 @@ class DetectedAnomaly(Base):
     observed: Mapped[float]
     expected: Mapped[float]
     evidence: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    # Observed, expected and score by the hour, around the alert, as the detector saw them. Null
+    # for alerts from before this was stored, until the next detection.
+    series: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     created_at: Mapped[CreatedAt]
 
 

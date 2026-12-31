@@ -228,7 +228,7 @@ def test_every_list_is_paged_and_bounded(app: FastAPI) -> None:
         "SampleDetail": "the tests of one sample",
         "IngestionJobDetail": "the known reasons",
         "Overview": "no list",
-        "AnomalyDetail": "MAX_RELATED, and the numbers behind one alert",
+        "AnomalyDetail": "MAX_RELATED, and one number for each hour of one alert",
         "Forecasts": "the catalog, and 35 days for each place",
         "ForecastEvaluation": "the known measures and levels",
     }
@@ -236,7 +236,8 @@ def test_every_list_is_paged_and_bounded(app: FastAPI) -> None:
     for path, methods in document["paths"].items():
         if not path.startswith("/api/v1"):
             continue
-        assert set(methods) == {"get"}
+        # The only thing that can be changed from outside is what was uploaded.
+        assert set(methods) == ({"get", "post"} if path == "/api/v1/ingestion/jobs" else {"get"})
         schema = methods["get"]["responses"]["200"]["content"]["application/json"]["schema"]
         name = schema["$ref"].rsplit("/", 1)[1]
         if name in bounded:

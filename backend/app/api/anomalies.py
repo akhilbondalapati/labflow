@@ -1,6 +1,6 @@
 """Stored alerts of the anomaly detection."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query
@@ -17,7 +17,7 @@ from app.api.dependencies import (
 )
 from app.models import Department, DetectedAnomaly, Instrument, Laboratory, ModelVersion
 from app.models.analysis import Category
-from app.schemas.anomalies import AnomalyDetail, AnomalyItem, AnomalyPage, Detector
+from app.schemas.anomalies import AnomalyDetail, AnomalyItem, AnomalyPage, AnomalyPoint, Detector
 
 router = APIRouter(prefix="/anomalies", tags=["anomalies"])
 
@@ -35,9 +35,11 @@ UNITS = {
 
 
 def _alerts() -> Select[Any]:
+    # The series is only needed for a single alert, and most of its size.
+    columns = [column for column in DetectedAnomaly.__table__.c if column.name != "series"]
     return (
         select(
-            DetectedAnomaly.__table__,
+            *columns,
             Laboratory.code.label("laboratory"),
             Department.name.label("department"),
             Instrument.code.label("instrument"),
@@ -50,6 +52,20 @@ def _alerts() -> Select[Any]:
 
 def _fields(row: Row[Any]) -> dict[str, Any]:
     return dict(row._mapping) | {"summary": row.evidence["summary"], "unit": UNITS[row.category]}
+
+
+def _points(series: dict[str, Any] | None) -> list[AnomalyPoint] | None:
+    if series is None:
+        return None
+    start = datetime.fromisoformat(series["start"])
+    return [
+        AnomalyPoint(
+            at=start + timedelta(hours=hour), observed=observed, expected=expected, score=score
+        )
+        for hour, (observed, expected, score) in enumerate(
+            zip(series["observed"], series["expected"], series["score"], strict=True)
+        )
+    ]
 
 
 @router.get("")
@@ -105,7 +121,9 @@ def list_anomalies(connection: Database, query: Annotated[AnomalyQuery, Query()]
 def get_anomaly(connection: Database, anomaly_id: Identifier) -> AnomalyDetail:
     """One alert with its evidence, and what else was unusual in the department."""
     alert = DetectedAnomaly
-    row = connection.execute(_alerts().where(alert.id == anomaly_id)).one_or_none()
+    row = connection.execute(
+        _alerts().add_columns(alert.series).where(alert.id == anomaly_id)
+    ).one_or_none()
     if row is None:
         raise HTTPException(404, "There is no such anomaly.")
     detector = connection.execute(
@@ -128,7 +146,7 @@ def get_anomaly(connection: Database, anomaly_id: Identifier) -> AnomalyDetail:
     )
     known = {"summary", "peak"}
     return AnomalyDetail(
-        **_fields(row),
+        **_fields(row) | {"series": _points(row.series)},
         details={k: v for k, v in row.evidence.items() if k not in known},
         peak=row.evidence["peak"],
         detector=Detector.model_validate(detector, from_attributes=True),

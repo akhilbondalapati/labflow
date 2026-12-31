@@ -39,6 +39,8 @@ class Signal:
     window: Floats  # hours of data behind the score
     details: dict[str, Floats] = field(default_factory=dict)
     lag: int = 0  # hours between the end of that window and now
+    # With several window lengths, the observed and expected values of each of them.
+    by_window: dict[float, dict[str, Floats]] = field(default_factory=dict)
 
     def level(self, place: int, hour: int) -> Severity:
         effect = self.effect[place, hour]
@@ -48,15 +50,19 @@ class Signal:
 
 
 def _signal(
-    category: Category, places: tuple[Place, ...], rule: Rule, values: dict[str, Floats]
+    category: Category, places: tuple[Place, ...], rule: Rule, options: list[dict[str, Floats]]
 ) -> Signal:
+    """Of several window lengths, the one with the highest score counts at each hour."""
+    values = _best(options)
     core = {name: values[name] for name in CORE}
     details = {name: value for name, value in values.items() if name not in CORE}
-    return Signal(category, places, rule, details=details, **core)  # type: ignore[arg-type]
+    by_window = {float(option["window"]): option for option in options}
+    return Signal(
+        category, places, rule, details=details, by_window=by_window, **core  # type: ignore[arg-type]
+    )  # fmt: skip
 
 
 def _best(options: list[dict[str, Floats]]) -> dict[str, Floats]:
-    """Of several window lengths, keep the one with the highest score at each hour."""
     best = np.stack([o["score"] for o in options]).argmax(axis=0)
     return {
         name: np.choose(best, [np.broadcast_to(o[name], best.shape) for o in options])
@@ -122,7 +128,7 @@ def workload(data: Observations, config: DetectionConfig) -> Signal:
 
     return _signal(
         Category.WORKLOAD, data.departments, config.workload,
-        _best([look(window) for window in (3, 6, 10)]),
+        [look(window) for window in (3, 6, 10)],
     )  # fmt: skip
 
 
@@ -244,7 +250,7 @@ def turnaround_time(data: Observations, runs: RunTimes, config: DetectionConfig)
 
     return _signal(
         Category.TURNAROUND_TIME, data.instruments, config.turnaround_time,
-        _best([look(window) for window in (2, 6)]),
+        [look(window) for window in (2, 6)],
     )  # fmt: skip
 
 
@@ -286,7 +292,7 @@ BLOCKS = 7
 
 def _rate(
     count: Floats, trials: Floats, windows: tuple[int, ...], config: DetectionConfig, lag: int = 0
-) -> dict[str, Floats]:
+) -> list[dict[str, Floats]]:
     # Cut the past into blocks and take the median of their rates. A week of trouble then does
     # not become the new normal, as it would in one average.
     length = config.baseline_days * DAY // BLOCKS
@@ -314,7 +320,7 @@ def _rate(
             "effect": rate / usual, "window": np.array(float(window)), "count": seen, "of": of,
         }  # fmt: skip
 
-    return _best([look(w) for w in windows])
+    return [look(w) for w in windows]
 
 
 def failure_rate(data: Observations, config: DetectionConfig) -> Signal:

@@ -95,7 +95,7 @@ def test_new_data_never_changes_what_an_alert_said(history: tuple[Stored, Stored
     assert len(before) >= 5
     for key, old in before.items():
         new = after[key]
-        fixed = old.keys() - {"resolved_at", "severity", "evidence"}
+        fixed = old.keys() - {"resolved_at", "severity", "evidence", "series"}
         assert {k: new[k] for k in fixed} == {k: old[k] for k in fixed}
         assert new["evidence"]["summary"] == old["evidence"]["summary"]
         assert old["resolved_at"] in (None, new["resolved_at"])
@@ -289,12 +289,32 @@ def test_one_alert_explains_itself(client: TestClient) -> None:
         assert detail["window_start"] < detail["window_end"] <= detail["detected_at"]
         assert detail["peak"]["score"] >= detail["rule"]["threshold"]
         assert detail["details"]["window_hours"] > 0
+        if item["summary"] == "wrong":  # stored by a test above, not found by the detectors
+            assert detail["series"] is None
+            continue
+        raised = [p for p in detail["series"] if p["at"] == detail["detected_at"]]
+        assert [p["observed"] for p in raised] == [detail["observed"]]
+        assert [p["expected"] for p in raised] == [detail["expected"]]
         assert detail["detector"]["version"] == version_of(CONFIG)
         for other in detail["related"]:
             assert other["id"] != item["id"]
             assert (other["laboratory"], other["department"]) == (
                 item["laboratory"], item["department"],
             )  # fmt: skip
+
+
+@pytest.mark.usefixtures("history")
+def test_alerts_from_before_the_series_was_stored_get_one(
+    client: TestClient, engine: Engine
+) -> None:
+    before = stored(engine)
+    key = next(i["id"] for i in get(client)["items"] if before[i["id"]]["series"])
+    with engine.begin() as connection:
+        query = "UPDATE detected_anomalies SET series = NULL WHERE id = :id"
+        connection.execute(text(query), {"id": key})
+    assert get(client, f"/{key}")["series"] is None
+    assert run_detection(engine, CONFIG).new == 0
+    assert stored(engine) == before
 
 
 @pytest.mark.parametrize(

@@ -106,6 +106,16 @@ jobs:
         run: curl --fail --silent --show-error http://127.0.0.1:8081/ready
       - name: Starting again with an existing database works
         run: docker compose up --detach --wait --force-recreate && curl --fail --silent --show-error http://127.0.0.1:8081/ready
+      - name: The worker ingests an uploaded file
+        run: |
+          jobs=http://127.0.0.1:8081/api/v1/ingestion/jobs
+          echo '[]' | curl --fail --silent --show-error --data-binary @- \
+            --header 'Content-Type: application/octet-stream' "$jobs?name=empty.json"
+          for _ in $(seq 30); do
+            curl --fail --silent --show-error "$jobs/1" | grep '"status":"succeeded"' && exit 0
+            sleep 1
+          done
+          exit 1
       - name: Show logs on failure
         if: failure()
         run: docker compose logs
