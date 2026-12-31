@@ -13,6 +13,7 @@ const Anomaly = lazy(() => import('./pages/Anomaly').then((m) => ({ default: m.A
 const Forecasting = lazy(() => import('./pages/Forecasting').then((m) => ({ default: m.Forecasting })))
 const Ingestion = lazy(() => import('./pages/Ingestion').then((m) => ({ default: m.Ingestion })))
 const IngestionJob = lazy(() => import('./pages/IngestionJob').then((m) => ({ default: m.IngestionJob })))
+const Performance = lazy(() => import('./pages/Performance').then((m) => ({ default: m.Performance })))
 const Operations = lazy(() => import('./pages/Operations').then((m) => ({ default: m.Operations })))
 
 export function App() {
@@ -28,6 +29,7 @@ export function App() {
         <Route path="anomalies/:id" element={<Anomaly />} />
         <Route path="ingestion" element={<Ingestion />} />
         <Route path="ingestion/:id" element={<IngestionJob />} />
+        <Route path="performance" element={<Performance />} />
         <Route path="system" element={<SystemStatus />} />
         <Route path="*" element={<NotFound />} />
       </Route>

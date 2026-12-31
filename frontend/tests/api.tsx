@@ -94,6 +94,67 @@ const forecastDay = (date: string, actual: number | null) => ({
   date, predicted: 100.4, lower: 80, upper: 120, actual,
 })
 
+const measuredOn = {
+  date: '2026-12-31', where: 'local, PostgreSQL in Docker', settings: 'image defaults', cpu: 'Apple M3 Pro',
+  cpu_cores: 11, memory_gb: 18, operating_system: 'macOS-26', docker: '4 CPUs', postgresql: '18.7',
+  python: '3.12.4', commit: 'f882947abc', power: 'battery',
+}
+const ingestion = (name: string, records: number, records_per_second: number) => ({
+  name, records, records_per_second, slowest: records_per_second - 100, fastest: records_per_second + 50,
+  seconds: [1, 2, 3], python_cpu_seconds: 25, database_cpu_seconds: 40, peak_memory_mb: 102, stored_mb: 290.4,
+})
+const endpoint = (name: string, p95_ms: number) => ({ name, requests: 180, errors: 0, p50_ms: 12, p95_ms, p99_ms: 300 })
+const way = (name: string, median_ms: number) => ({ name, median_ms, min_ms: median_ms, max_ms: median_ms })
+export const benchmarks: Answer<'/api/v1/performance/benchmarks'> = {
+  goals: [
+    { name: 'records_ingested', target: 100_000, measured: 1_047_403, more_is_better: true, met: true },
+    { name: 'ingestion_speed', target: 1000, measured: 13_857, more_is_better: true, met: true },
+    { name: 'response_time', target: 200, measured: 83.6, more_is_better: false, met: true },
+    { name: 'anomaly_f1', target: 0.9, measured: 0.786, more_is_better: true, met: false },
+    { name: 'forecast_mape', target: 0.15, measured: 0.0541, more_is_better: false, met: true },
+  ],
+  ingestion: {
+    measured_on: measuredOn,
+    file_sizes: [ingestion('10,000 records', 10_000, 13_000), ingestion('1,000,000 records', 1_000_000, 10_000)],
+    ways_of_writing: [ingestion('Single inserts', 20_000, 398), ingestion('COPY', 20_000, 14_696)],
+    batch_sizes: [ingestion('5,000 rows', 100_000, 15_479)],
+  },
+  api: {
+    measured_on: measuredOn, test_results: 1_015_144, target_p95_ms: 200,
+    scenarios: [
+      { name: 'month, 10 clients', days: 30, clients: 10, requests_per_second: 362.6, endpoints: [endpoint('turnaround times', 83.6), endpoint('overview', 76.6)] },
+      { name: 'month, 1 client', days: 30, clients: 1, requests_per_second: 87.6, endpoints: [endpoint('overview', 21)] },
+      { name: 'year, 1 client', days: 365, clients: 1, requests_per_second: 20, endpoints: [endpoint('turnaround times', 254.3), endpoint('overview', 200)] },
+    ],
+    first_answers: [
+      { question: 'overview, month', ways: [way('Nothing in memory', 90), way('In PostgreSQL\'s memory', 15.5)] },
+      { question: 'overview, year', ways: [way('Nothing in memory', 1400), way('In PostgreSQL\'s memory', 210)] },
+    ],
+    daily_totals: [{ question: 'tests per day, month', ways: [way('results', 22), way('daily_tests', 1.1)] }],
+  },
+  indexes: {
+    measured_on: measuredOn, test_results: 1_031_367,
+    queries: [
+      { name: 'daily_workload', without_index_ms: 30, index: 'test_results USING brin', with_index_ms: 7.5, index_mb: 0.04 },
+      { name: 'yearly_workload', without_index_ms: 222, index: null, with_index_ms: null, index_mb: null },
+    ],
+  },
+  detection: {
+    date: '2026-12-29', datasets: 10, target_f1: 0.9,
+    methods: [
+      { name: 'LabFlow', in_use: true, precision: 0.874, recall: 0.714, f1: 0.786, f1_low: 0.744, f1_high: 0.825 },
+      { name: 'Z-score', in_use: false, precision: 0.88, recall: 0.37, f1: 0.518, f1_low: 0.47, f1_high: 0.562 },
+    ],
+  },
+  forecasts: {
+    date: '2026-12-30', datasets: 10, target_mape: 0.15,
+    scenarios: [
+      { name: 'Ordinary demand', methods: [{ name: 'Weekday smoothing', in_use: true, mape: 0.0541, mape_low: 0.052, mape_high: 0.0566, relative_error: 0.76 }] },
+      { name: 'Demand drops by 30%', methods: [{ name: 'Weekday smoothing', in_use: true, mape: 0.0839, mape_low: 0.0812, mape_high: 0.087, relative_error: 0.87 }] },
+    ],
+  },
+}
+
 /** An API in which everything works. */
 export const working: Replies = {
   '/api/v1/analytics/filters': [200, options],
@@ -149,6 +210,19 @@ export const working: Replies = {
     daily: [{ day: '2026-06-28', accepted: 980, rejected: 20 }, { day: '2026-06-29', accepted: 0, rejected: 0 }],
   } satisfies Answer<'/api/v1/analytics/data-quality'>],
   '/api/v1/anomalies/7': [200, alertDetail],
+  '/api/v1/performance/benchmarks': [200, benchmarks],
+  '/api/v1/performance/database': [200, {
+    database_bytes: 63_000_000,
+    tables: [{ name: 'test_results', rows: 184_000, table_bytes: 24_000_000, index_bytes: 11_000_000 }],
+    ingestion: { files: 2, records: 189_202, active_seconds: 12.5, records_per_second: 15_136.2 },
+  } satisfies Answer<'/api/v1/performance/database'>],
+  '/api/v1/performance/response-times': [200, {
+    since: '2026-06-30T08:00:00Z', kept: 1000,
+    routes: [
+      { method: 'GET', route: '/samples/{code}', requests: 12, server_errors: 2, p50_ms: 0.44, p95_ms: 80.24, p99_ms: 1200 },
+      { method: 'GET', route: '/analytics/overview', requests: 3, server_errors: 0, p50_ms: 4, p95_ms: 5, p99_ms: 6 },
+    ],
+  } satisfies Answer<'/api/v1/performance/response-times'>],
 }
 
 /** Answer like this until changed. Returns every address that was asked for. */

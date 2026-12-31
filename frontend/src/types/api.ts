@@ -6,6 +6,7 @@ type Schemas = components['schemas']
 
 export type AnomalyDetail = Schemas['AnomalyDetail']
 export type AnomalyItem = Schemas['AnomalyItem']
+export type Benchmarks = Schemas['Benchmarks']
 export type Category = Schemas['Category']
 export type ErrorEnvelope = Schemas['ErrorResponse']
 export type FilterOptions = Schemas['FilterOptions']
