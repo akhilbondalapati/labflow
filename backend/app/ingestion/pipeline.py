@@ -20,6 +20,7 @@ from sqlalchemy import (
     func,
     insert,
     select,
+    text,
     update,
 )
 from sqlalchemy.exc import SQLAlchemyError
@@ -160,11 +161,15 @@ def _only_ingestion(engine: Engine) -> Iterator[Connection]:
     with engine.connect() as connection:
         if not connection.scalar(select(func.pg_try_advisory_lock(INGESTION_LOCK))):
             raise IngestionBusyError("another ingestion is running")
+        # PostgreSQL keeps the plans of the foreign key checks for the whole session. Made while
+        # the tables are nearly empty, they read whole tables, and go on doing that for every row
+        # after the tables have grown. Ingestion only looks rows up by key.
+        connection.execute(text("SET enable_seqscan = off"))
         connection.commit()
         try:
             yield connection
         finally:
-            # The lock belongs to the session, which would otherwise return to the pool.
+            # Lock and setting belong to the session, which would otherwise return to the pool.
             connection.invalidate()
 
 
