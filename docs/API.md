@@ -1,6 +1,6 @@
 # API
 
-Read-only endpoints under `/api/v1`. With the stack running, <http://127.0.0.1:8001/docs> lists
+Endpoints under `/api/v1`. All of them only read, except the upload. With the stack running, <http://127.0.0.1:8001/docs> lists
 every parameter and response field.
 
 | Endpoint | Answers |
@@ -38,6 +38,9 @@ it covers everything. An alert for a whole department is not listed under its in
 says up to when the data was checked, and is null if `make detect` was never run.
 [ANOMALY_DETECTION.md](ANOMALY_DETECTION.md) explains the categories.
 
+`/anomalies/{id}` adds `series`: what was observed and expected in every hour from a week before the alert to
+a day after it, with the score. Values are null where nothing was measured.
+
 ## Forecasts
 
 `/forecasts` answers for everything together, or for one `laboratory`, `department`, `instrument` or
@@ -51,6 +54,24 @@ says up to when the data was checked, and is null if `make detect` was never run
 - `run` says which data the forecast knew, and is null if `make forecast` was never run.
 
 [FORECASTING.md](FORECASTING.md) explains the method and the accuracy measures.
+
+## Uploading a file
+
+```bash
+curl --data-binary @records.csv --header "Content-Type: application/octet-stream" "http://127.0.0.1:8001/api/v1/ingestion/jobs?name=records.csv"
+```
+
+The body is the file itself, and the ending of `name` says how to read it. The answer comes before the
+file is ingested. Ask for `/ingestion/jobs/{id}` to follow it.
+
+| Status | Meaning |
+|---|---|
+| 202 | Queued. The answer is the new job, and `Location` is its address |
+| 200 | Known already. The answer is the earlier job, and nothing will change |
+| 400 | Empty, or cut off |
+| 413 | Larger than the limit, 250 MB by default |
+| 415 | Another content type. [ADR 0015](adr/0015-upload-queue.md#what-a-request-may-do) explains why it matters |
+| 422 | Unknown ending, or a name that cannot be a file name |
 
 ## What the metrics mean
 
@@ -77,7 +98,8 @@ Some of these are easy to get wrong:
 - **A waiting test has no instrument.** With an instrument filter, `waiting` and the backlog of
   `throughput` are null instead of zero.
 - **Rejected rows are counted once per file**, by the last complete run of that file. Otherwise
-  `--again` would count them twice.
+  `--again` would count them twice. A corrected version is another file, so rows that are still wrong in it
+  count again.
 - **Some rejected rows are too damaged to place.** `unattributed` reports how many might belong to
   the answer, so that the rate is not trusted more than it deserves.
 - **An instrument or laboratory without any tests is listed with zeros.** An instrument that is

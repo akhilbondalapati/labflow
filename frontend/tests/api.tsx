@@ -9,7 +9,7 @@ import type { Answer } from '../src/api/useApi'
 import { App } from '../src/App'
 
 export type Reply = [status: number, body: unknown]
-/** What a path answers. A missing one is a network failure. */
+/** What a path answers, or "POST path". A missing one is a network failure. */
 export type Replies = Record<string, Reply | ((query: URLSearchParams) => Reply | Promise<Reply>) | undefined>
 
 export const options: Answer<'/api/v1/analytics/filters'> = {
@@ -68,6 +68,28 @@ const used = (instrument: string, utilization: number, error_rate: number) => ({
   instrument, laboratory: 'LAB-01', department: 'hematology',
   busy_minutes: 60, utilization, completed: 99, failed: 1, error_rate,
 })
+export const job: Answer<'/api/v1/ingestion/jobs/{job_id}'> = {
+  id: 3, source_name: 'monday.csv', source_format: 'csv', source_sha256: 'ab'.repeat(32), status: 'succeeded',
+  created_at: '2026-06-30T08:00:00Z', started_at: '2026-06-30T08:00:01Z', finished_at: '2026-06-30T08:00:03Z',
+  received: 1000, accepted: 950, rejected: 40, duplicates: 10, attempts: 1, active_seconds: 2,
+  records_per_second: 500, error: null, reasons: { missing_field: 30, invalid_number: 10 },
+}
+export const alertDetail: Answer<'/api/v1/anomalies/{anomaly_id}'> = {
+  id: 7, category: 'queue_length', severity: 'high', laboratory: 'LAB-01', department: 'hematology',
+  instrument: null, detected_at: '2026-06-29T10:00:00Z', resolved_at: '2026-06-29T13:00:00Z',
+  summary: '24 tests were waiting.', score: 9, observed: 24, expected: 1, unit: 'tests waiting',
+  window_start: '2026-06-29T07:00:00Z', window_end: '2026-06-29T10:00:00Z',
+  details: { window_hours: 3 }, peak: { at: '2026-06-29T11:00:00Z', observed: 30, expected: 1, score: 12 },
+  detector: { name: 'statistical', version: '1', checked_until: null },
+  rule: { threshold: 20, least_effect: 3, quiet_hours: 6 }, related: [],
+  series: [
+    { at: '2026-06-29T09:00:00Z', observed: 2, expected: 1, score: null },
+    { at: '2026-06-29T10:00:00Z', observed: 24, expected: 1, score: 9 },
+  ],
+}
+const accuracy = {
+  forecasts: 28, zero_days: 0, mae: 6, rmse: 8, mape: 0.07, wape: 0.06, interval_coverage: 0.9, seasonal_naive_mae: 8,
+}
 const forecastDay = (date: string, actual: number | null) => ({
   date, predicted: 100.4, lower: 80, upper: 120, actual,
 })
@@ -102,15 +124,40 @@ export const working: Replies = {
       past: [forecastDay('2026-06-29', 97)], forecast: [forecastDay('2026-06-30', null), forecastDay('2026-07-01', null)],
     }],
   } satisfies Answer<'/api/v1/forecasts'>],
+  '/api/v1/forecasts/evaluation': [200, {
+    run: {
+      model: 'm', version: '1', generated_at: '2026-06-30T00:00:00Z', trained_from: '2026-01-01',
+      trained_to: '2026-06-29', coverage: 0.9, required_history_days: 56,
+    },
+    levels: [
+      { ...accuracy, measure: 'tests', level: 'total', series: 1 },
+      { ...accuracy, measure: 'tests', level: 'laboratory_department', series: 12, mae: 10 },
+      { ...accuracy, measure: 'samples', level: 'total', series: 1, wape: 0.05 },
+    ],
+  } satisfies Answer<'/api/v1/forecasts/evaluation'>],
+  '/api/v1/ingestion/jobs': [200, { items: [job], next_after: null } satisfies Answer<'/api/v1/ingestion/jobs'>],
+  '/api/v1/ingestion/jobs/3': [200, job],
+  '/api/v1/ingestion/jobs/3/errors': [200, {
+    items: [{
+      source_line: 12, reason: 'missing_field', errors: [{ code: 'missing_field', field: 'unit' }], raw: 'REC-1,SMP-1', raw_truncated: false,
+    }],
+    next_after: null,
+  } satisfies Answer<'/api/v1/ingestion/jobs/{job_id}/errors'>],
+  '/api/v1/analytics/data-quality': [200, {
+    period, accepted: 980, rejected: 20, acceptance_rate: 0.98, unattributed: 5,
+    reasons: [{ reason: 'missing_field', rejected: 15 }, { reason: 'event_order', rejected: 5 }],
+    daily: [{ day: '2026-06-28', accepted: 980, rejected: 20 }, { day: '2026-06-29', accepted: 0, rejected: 0 }],
+  } satisfies Answer<'/api/v1/analytics/data-quality'>],
+  '/api/v1/anomalies/7': [200, alertDetail],
 }
 
 /** Answer like this until changed. Returns every address that was asked for. */
 export function serve(replies: Replies): URL[] {
   const asked: URL[] = []
-  vi.stubGlobal('fetch', vi.fn(async (path: string) => {
+  vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
     const url = new URL(path, 'http://labflow.test')
     asked.push(url)
-    const reply = replies[url.pathname]
+    const reply = replies[init?.method === 'POST' ? `POST ${url.pathname}` : url.pathname]
     if (!reply) throw new TypeError('Failed to fetch')
     const [status, body] = typeof reply === 'function' ? await reply(url.searchParams) : reply
     return new Response(JSON.stringify(body), { status })

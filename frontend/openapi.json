@@ -2061,6 +2061,116 @@
             "description": "Service Unavailable"
           }
         }
+      },
+      "post": {
+        "tags": [
+          "ingestion"
+        ],
+        "summary": "Create Job",
+        "description": "Upload a file. The body is the file itself. The answer comes before the file is ingested, so\nask for the job again to follow it.",
+        "operationId": "create_job_api_v1_ingestion_jobs_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[^\\x00-\\x1f\\x7f/\\\\]+$",
+              "description": "Name of the file. Its ending says how to read it: .csv, .jsonl or .json",
+              "examples": [
+                "records-2026-07-01.csv"
+              ],
+              "title": "Name"
+            },
+            "description": "Name of the file. Its ending says how to read it: .csv, .jsonl or .json"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestionJob"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "200": {
+            "description": "Known already, so nothing will change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestionJob"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/ingestion/jobs/{job_id}": {
@@ -2427,6 +2537,21 @@
             "title": "Rule",
             "description": "the thresholds that applied"
           },
+          "series": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AnomalyPoint"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Series",
+            "description": "every hour from a week before the alert to a day after it. null if it was found before LabFlow stored this, until the next detection"
+          },
           "related": {
             "items": {
               "$ref": "#/components/schemas/AnomalyItem"
@@ -2457,6 +2582,7 @@
           "peak",
           "detector",
           "rule",
+          "series",
           "related"
         ],
         "title": "AnomalyDetail"
@@ -2595,6 +2721,59 @@
           "detector"
         ],
         "title": "AnomalyPage"
+      },
+      "AnomalyPoint": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "observed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed",
+            "description": "null if there was nothing to measure"
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score",
+            "description": "null if another alert covers this"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "observed",
+          "expected",
+          "score"
+        ],
+        "title": "AnomalyPoint",
+        "description": "What the detector saw at a full hour, looking back over the hours of its window."
       },
       "Backlog": {
         "properties": {

@@ -2,22 +2,11 @@ import { useApi } from '../../api/useApi'
 import { ForecastChart } from '../../charts/ForecastChart'
 import { DataCard } from '../../components/DataCard'
 import { useScope } from '../../filters/useFilters'
-import type { Place } from '../../filters/filters'
+import { forecastPlace } from '../../lib/forecasts'
 import { count, percent } from '../../lib/format'
-import type { FilterOptions, Forecasts } from '../../types/api'
+import type { Forecasts } from '../../types/api'
 
 const SHOWN_DAYS = 14
-
-/** The same place as the forecasts know it, or null if none was made for it. */
-export function forecastPlace(place: Place, options: FilterOptions): Place | null {
-  const { instrument, test_category: category, department, ...laboratory } = place
-  if (instrument) return category ? null : { instrument }
-  if (!category) return place
-  const offering = options.test_categories.find((c) => c.name === category)?.departments
-  // The department adds nothing if no other one offers these tests.
-  const same = !department || (offering?.length === 1 && offering[0] === department)
-  return same ? { ...laboratory, test_category: category } : null
-}
 
 function daysOf({ series }: Forecasts) {
   const it = series[0]

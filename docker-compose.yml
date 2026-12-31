@@ -39,11 +39,32 @@ services:
       LABFLOW_DATABASE_URL: *api-database
       LABFLOW_ENVIRONMENT: ${LABFLOW_ENVIRONMENT:-development}
       LABFLOW_LOG_LEVEL: ${LABFLOW_LOG_LEVEL:-INFO}
+      LABFLOW_MAX_UPLOAD_MB: ${LABFLOW_MAX_UPLOAD_MB:-250}
+    volumes: ["uploads:/var/lib/labflow/uploads"]
     ports: ["127.0.0.1:${API_PORT:-8001}:8000"]
     depends_on:
       migrate: { condition: service_completed_successfully }
     develop:
       # Used by `make watch`: copies edits into the running container and restarts it.
+      watch:
+        - { action: sync+restart, path: ./backend/app, target: /srv/app }
+        - { action: rebuild, path: ./backend/uv.lock }
+
+  # Ingests uploaded files, so that this does not slow down the API.
+  worker:
+    build: ./backend
+    command: ["python", "-m", "app.worker"]
+    environment:
+      LABFLOW_DATABASE_URL: *api-database
+      LABFLOW_LOG_LEVEL: ${LABFLOW_LOG_LEVEL:-INFO}
+    volumes: ["uploads:/var/lib/labflow/uploads"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    # The check of the image asks a web server, and this process has none. It ends if it breaks, so it
+    # is enough that it exists. Without any check, older versions of Compose refuse `up --wait`.
+    healthcheck: { test: ["CMD-SHELL", "kill -0 1"], interval: 5s, timeout: 3s, retries: 3 }
+    restart: on-failure
+    develop:
       watch:
         - { action: sync+restart, path: ./backend/app, target: /srv/app }
         - { action: rebuild, path: ./backend/uv.lock }
@@ -60,3 +81,4 @@ services:
 
 volumes:
   db-data:
+  uploads: # files that wait for the worker

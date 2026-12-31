@@ -41,11 +41,13 @@ Built so far:
   daily total is 5.4% (MAPE), and 24% smaller than that of repeating last week. SARIMA, Holt-Winters and
   gradient boosting were no better on ordinary data, so the simple method is used. See
   [the guide](docs/FORECASTING.md).
-- **Interface:** an operations dashboard and interactive laboratory analytics. The filters are part of the
-  address, so every view can be shared. Each chart is also a table that can be downloaded, and everything works
+- **Uploads:** files are queued in PostgreSQL and ingested by a separate worker, so the API stays responsive.
+  A killed worker continues where it stopped.
+- **Interface:** operations, analytics, anomalies, forecasts and ingestion. Each alert shows what was observed
+  and expected around it. The filters are part of the address, so every view can be shared. Each chart is also a table that can be downloaded, and everything works
   with a keyboard. See [the interface guide](docs/INTERFACE.md).
 
-Pages for ingestion, anomalies and forecasts are not built yet. [DEVELOPMENT.md](DEVELOPMENT.md) has the
+Large-scale benchmarks, end-to-end tests and the portfolio documentation are still missing. [DEVELOPMENT.md](DEVELOPMENT.md) has the
 roadmap.
 
 ## Run it
@@ -77,6 +79,9 @@ make forecast
 The first command writes about 189,000 synthetic records to `data/default/source`. The same
 seed always gives the same file. The second loads them into the running database and reports
 what was accepted and rejected. The others look for anomalies and forecast the next week. All of them need [uv](https://docs.astral.sh/uv/).
+
+`make data-week` writes seven more daily files to `data/week`. Upload them at <http://127.0.0.1:8081/ingestion>
+to see alerts and forecasts change.
 
 ## Develop
 

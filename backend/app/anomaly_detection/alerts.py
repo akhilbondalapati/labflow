@@ -9,17 +9,19 @@ import numpy as np
 
 from app.anomaly_detection.config import DetectionConfig
 from app.anomaly_detection.detectors import Signal, detect
-from app.anomaly_detection.observations import Ints, Observations, Place
+from app.anomaly_detection.observations import Bools, Floats, Ints, Observations, Place
 from app.anomaly_detection.statistics import DAY
 from app.models.analysis import Category, Severity
 
 SEVERITIES = list(Severity)
+HOURS_BEFORE = 7 * DAY  # shown before an alert
 
 
 @dataclass(frozen=True)
 class Alert:
     """What was known when the alert was raised, except `resolved_at`, `severity` and
-    `evidence["peak"]`, which follow the anomaly until it is over."""
+    `evidence["peak"]`, which follow the anomaly until it is over, and `series`, which goes on for
+    another day."""
 
     category: Category
     place: Place
@@ -32,6 +34,7 @@ class Alert:
     observed: float
     expected: float
     evidence: dict[str, Any]
+    series: dict[str, Any]
 
 
 def find_alerts(data: Observations, config: DetectionConfig) -> list[Alert]:
@@ -110,7 +113,39 @@ def _describe(
         observed=numbers["observed"],
         expected=numbers["expected"],
         evidence=evidence,
+        series=_series(signal, place, begin, end, window, data),
     )
+
+
+def _series(
+    signal: Signal, place: int, begin: int, end: int | None, window: float, data: Observations
+) -> dict[str, Any]:
+    """The same numbers for every hour around the alert, to show what was usual before it.
+
+    They are for windows of one length, that of the alert, because the number of samples in three
+    hours cannot be compared with that in ten.
+    """
+    hours = slice(max(0, begin - HOURS_BEFORE), min(data.hours, (end or data.hours) + DAY) + 1)
+    values = signal.by_window.get(window) or {
+        "observed": signal.observed, "expected": signal.expected
+    }  # fmt: skip
+    # Without a single test there is no duration and no share, which is not the same as zero.
+    basis = values.get("of", values.get("runs"))
+    known = np.full(data.hours + 1, True) if basis is None else basis[place] > 0
+
+    def listed(numbers: Floats, valid: Bools) -> list[float | None]:
+        return [
+            round(float(number), 4) if ok else None
+            for number, ok in zip(numbers[place, hours], valid[hours], strict=True)
+        ]
+
+    score = signal.score
+    return {
+        "start": data.at(hours.start).isoformat(),
+        "observed": listed(values["observed"], known),
+        "expected": listed(values["expected"], known),
+        "score": listed(score, np.isfinite(score[place])),
+    }
 
 
 def _numbers(signal: Signal, place: int, hour: int) -> dict[str, float]:

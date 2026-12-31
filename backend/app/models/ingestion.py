@@ -36,7 +36,8 @@ class IngestionRun(Base):
         # No row may vanish: each one received is accounted for exactly once.
         CheckConstraint("received = accepted + rejected + duplicates", name="counts_balance"),
         CheckConstraint(
-            "(status = 'pending') = (started_at IS NULL)"
+            # A pending run may have started before: a failed one can be asked for again.
+            "(status = 'pending' OR started_at IS NOT NULL)"
             " AND (status IN ('succeeded', 'failed')) = (finished_at IS NOT NULL)",
             name="times_match_status",
         ),

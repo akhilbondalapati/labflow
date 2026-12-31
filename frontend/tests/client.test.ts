@@ -7,7 +7,7 @@ function respond(body: string, status: number) {
 }
 
 test('surfaces the message and request ID from the error envelope', async () => {
-  respond('{"error":{"code":"not_found","message":"No such job.","request_id":"abc"}}', 404)
+  respond('{"error":{"code":"not_found","message":"No such job.","details":[],"request_id":"abc"}}', 404)
   await expect(getJson('/x')).rejects.toMatchObject({
     message: 'No such job.',
     status: 404,

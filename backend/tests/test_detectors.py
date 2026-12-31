@@ -182,7 +182,7 @@ def test_the_explanations_give_the_numbers() -> None:
 
 def found(alerts: list[Alert]) -> list[dict[str, Any]]:
     """What an alert said when it was raised, without what was added while it lasted."""
-    later = {"resolved_at", "severity", "evidence"}
+    later = {"resolved_at", "severity", "evidence", "series"}
     return [
         {f.name: getattr(a, f.name) for f in fields(a) if f.name not in later}
         | {"evidence": {k: v for k, v in a.evidence.items() if k != "peak"}}
@@ -199,7 +199,46 @@ def test_no_alert_uses_data_from_after_its_detection(case: Any) -> None:
     moments = {int((a.detected_at - MONDAY).total_seconds() // 3600) for a in everything}
     for hour in sorted(moments | {START + 1, START + 7, START + 30, START + 100}):
         then = find_alerts(data.known_at(hour), CONFIG)
-        assert found(then) == found([a for a in everything if a.detected_at <= data.at(hour)])
+        now = [a for a in everything if a.detected_at <= data.at(hour)]
+        assert found(then) == found(now)
+        # The series behind it only grows. Nothing in it is corrected with hindsight.
+        for early, late in zip(then, now, strict=True):
+            assert early.series["start"] == late.series["start"]
+            for name in ("observed", "expected", "score"):
+                assert late.series[name][: len(early.series[name])] == early.series[name]
+
+
+@pytest.mark.parametrize("case", CASES, ids=lambda case: case[0].__name__)
+def test_the_series_shows_what_the_alert_said(case: Any) -> None:
+    data = laboratory(case[0])
+    for alert in find_alerts(data, CONFIG):
+        start = datetime.fromisoformat(alert.series["start"])
+        assert start == max(MONDAY, alert.detected_at - timedelta(days=7))
+        here = int((alert.detected_at - start).total_seconds() // 3600)
+        for name in ("observed", "expected", "score"):
+            assert alert.series[name][here] == getattr(alert, name)
+        last = start + timedelta(hours=len(alert.series["score"]) - 1)
+        end = alert.resolved_at or data.at(data.hours)
+        assert last == min(end + timedelta(days=1), data.at(data.hours))
+        # The first hour with a sufficient score and effect is the alert.
+        threshold = getattr(CONFIG, alert.category).threshold
+        assert alert.series["score"][here] >= threshold
+
+
+def test_the_series_has_gaps_where_nothing_was_measured() -> None:
+    def idle_then_slow(c: dict[str, Any]) -> None:
+        slowdown(c)
+        c["instrument"][(c["arrived"] >= START - 50) & (c["arrived"] < START - 40)] = 1
+
+    alerts = find_alerts(laboratory(idle_then_slow), CONFIG)
+    (series,) = [a.series for a in alerts if a.category is Category.TURNAROUND_TIME]
+    first = START - 7 * DAY  # about: the alert came up to three hours later
+    missing = [hour + first for hour, value in enumerate(series["observed"]) if value is None]
+    assert 5 <= len(missing) <= 10
+    assert START - 50 <= min(missing) <= max(missing) < START - 38
+    for hour in missing:
+        assert series["expected"][hour - first] is None
+    assert 0 not in series["observed"]
 
 
 def test_no_score_uses_data_from_after_its_hour() -> None:

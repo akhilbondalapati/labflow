@@ -13,6 +13,9 @@ flowchart LR
     browser[Browser] -->|"127.0.0.1:8081"| web["web<br/>nginx + React bundle"]
     web -->|"/api, /health, /ready"| api["api<br/>FastAPI + Uvicorn"]
     api -->|"labflow_api role<br/>rows only"| db[("db<br/>PostgreSQL 18")]
+    api -->|"uploaded files"| uploads[("uploads<br/>shared folder")]
+    uploads --> worker["worker<br/>ingests, then analyses"]
+    worker -->|"labflow_api role"| db
     migrate["migrate<br/>runs once, then exits"] -->|"owner role"| db
 ```
 
@@ -41,7 +44,11 @@ The generator is a separate Python project that the API cannot import.
 
 Ingestion is a command, `python -m app.ingestion`, that shares the backend's code and models
 but not the API process. It connects with the same restricted role, so it can add and update
-rows but never delete them. [INGESTION.md](INGESTION.md) describes the steps and rules.
+rows but never delete them.
+
+Uploaded files take the same path. The API stores the file and adds a `pending` run, and the worker, a second
+process with the same image, does the rest. The table of runs is the queue
+([ADR 0015](adr/0015-upload-queue.md)). [INGESTION.md](INGESTION.md) describes the steps and rules.
 
 ## Analytics
 

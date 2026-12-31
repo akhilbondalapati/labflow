@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down watch logs dev-api dev-web migrate data data-million ingest detect forecast types benchmark-indexes benchmark-ingestion benchmark-api benchmark-anomalies benchmark-forecasts check lint test test-unit build
+.PHONY: help setup up down watch logs dev-api dev-worker dev-web migrate data data-week data-million ingest detect forecast types benchmark-indexes benchmark-ingestion benchmark-api benchmark-anomalies benchmark-forecasts check lint test test-unit build
 
 help: ## Show this help
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
@@ -22,10 +22,13 @@ watch: ## Run the stack and apply source edits as they are saved
 logs: ## Follow logs from all services
 	docker compose logs --follow
 
-dev-api: ## Run the API on the host with reload (stop the api container first)
+dev-api: ## Run the API on the host with reload (stop the api and worker containers first)
 	docker compose up --detach --wait db
 	cd backend && uv run --env-file ../.env python -m app.migrate
 	cd backend && uv run --env-file ../.env uvicorn --factory app.main:create_app --reload --port 8001
+
+dev-worker: ## Run the worker on the host, for files uploaded to `make dev-api`
+	cd backend && uv run --env-file ../.env python -m app.worker
 
 dev-web: ## Run the frontend on the host with hot reload, at localhost:5174
 	cd frontend && npm run dev
@@ -36,6 +39,11 @@ migrate: ## Update the database schema (`make up` does this too)
 
 data: ## Generate the default synthetic dataset in data/default
 	cd simulation && uv run python -m labsim --out ../data/default --force
+
+data-week: ## Generate seven daily files that follow the default dataset, to try the upload
+	cd simulation && uv run python -m labsim --days 187 --partition day --out ../data/longer --force
+	mkdir -p data/week
+	cp $$(ls data/longer/source/* | tail -7) data/week
 
 data-million: ## Generate about one million records in data/million
 	cd simulation && uv run python -m labsim --config configs/million.toml --out ../data/million --force

@@ -13,7 +13,7 @@ const RANGES: { value: Range; label: string }[] = [
   { value: 'all', label: 'All' },
 ]
 
-function Select(props: {
+export function Select(props: {
   label: string
   all: string
   value: string | undefined
@@ -80,7 +80,7 @@ function DayField(props: {
 
 const named = (value: string) => ({ value, label: capitalized(value) })
 
-export function FilterBar({ options, instruments, data }: Scope) {
+export function FilterBar({ options, instruments, data, dated }: Scope & { dated: boolean }) {
   const { filters, update, reset } = useFilterControls({ options, instruments })
   const [open, setOpen] = useState(false)
   const panel = useId()
@@ -99,14 +99,18 @@ export function FilterBar({ options, instruments, data }: Scope) {
   return (
     <div role="group" aria-label="Filters" className="rounded-lg border border-line bg-surface p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Segmented
-          label="Period"
-          options={RANGES}
-          value={filters.range === 'custom' ? null : filters.range}
-          onChange={(range) => {
-            update({ range })
-          }}
-        />
+        {dated ? (
+          <Segmented
+            label="Period"
+            options={RANGES}
+            value={filters.range === 'custom' ? null : filters.range}
+            onChange={(range) => {
+              update({ range })
+            }}
+          />
+        ) : (
+          <p className="text-sm text-muted">Forecasts always start where the data ends.</p>
+        )}
         <div className="flex gap-2">
           <button
             type="button"
@@ -119,7 +123,7 @@ export function FilterBar({ options, instruments, data }: Scope) {
           >
             {chosen > 0 ? `Filters (${String(chosen)})` : 'Filters'}
           </button>
-          {(chosen > 0 || filters.range !== '30') && (
+          {(chosen > 0 || (dated && filters.range !== '30')) && (
             <button type="button" className="button" onClick={reset}>
               Reset
             </button>
@@ -128,26 +132,30 @@ export function FilterBar({ options, instruments, data }: Scope) {
       </div>
       <div
         id={panel}
-        className={`mt-3 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid lg:grid-cols-6 ${open ? 'grid' : 'hidden'}`}
+        className={`mt-3 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid ${dated ? 'lg:grid-cols-6' : 'lg:grid-cols-4'} ${open ? 'grid' : 'hidden'}`}
       >
-        <DayField
-          label="From"
-          value={period.start_date}
-          min={data.start_date}
-          max={data.end_date}
-          onChange={(start) => {
-            setDays(start, start > period.end_date ? start : period.end_date)
-          }}
-        />
-        <DayField
-          label="To"
-          value={period.end_date}
-          min={data.start_date}
-          max={data.end_date}
-          onChange={(end) => {
-            setDays(end < period.start_date ? end : period.start_date, end)
-          }}
-        />
+        {dated && (
+          <>
+            <DayField
+              label="From"
+              value={period.start_date}
+              min={data.start_date}
+              max={data.end_date}
+              onChange={(start) => {
+                setDays(start, start > period.end_date ? start : period.end_date)
+              }}
+            />
+            <DayField
+              label="To"
+              value={period.end_date}
+              min={data.start_date}
+              max={data.end_date}
+              onChange={(end) => {
+                setDays(end < period.start_date ? end : period.start_date, end)
+              }}
+            />
+          </>
+        )}
         <Select
           label="Laboratory"
           all="All laboratories"

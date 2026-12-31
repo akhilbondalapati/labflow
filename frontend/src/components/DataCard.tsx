@@ -1,14 +1,21 @@
-import type { UseQueryResult } from '@tanstack/react-query'
 import { type ReactNode, useId, useState } from 'react'
 
 import { download, type Table } from '../lib/table'
 import { DataTable } from './DataTable'
 import { Failure, Loading, Notice } from './Notice'
 
+/** What a card needs to know about a question. */
+export interface Asked<T> {
+  data: T | undefined
+  error: Error | null
+  isPlaceholderData: boolean
+  refetch: () => unknown
+}
+
 interface Props<T> {
   title: string
   note?: ReactNode
-  query: UseQueryResult<T>
+  query: Asked<T>
   /** Why this cannot be asked at all, for example because of a filter. */
   unavailable?: string | null | undefined
   /** Text to show instead of an empty chart. */

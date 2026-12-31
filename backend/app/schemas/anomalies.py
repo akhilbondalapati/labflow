@@ -44,6 +44,15 @@ class Peak(BaseModel):
     expected: float
 
 
+class AnomalyPoint(BaseModel):
+    """What the detector saw at a full hour, looking back over the hours of its window."""
+
+    at: datetime
+    observed: float | None = Field(description="null if there was nothing to measure")
+    expected: float | None
+    score: float | None = Field(description="null if another alert covers this")
+
+
 class AnomalyDetail(AnomalyItem):
     window_start: datetime = Field(description="start of the data behind the alert")
     window_end: datetime
@@ -51,6 +60,10 @@ class AnomalyDetail(AnomalyItem):
     peak: Peak
     detector: Detector
     rule: dict[str, Any] = Field(description="the thresholds that applied")
+    series: list[AnomalyPoint] | None = Field(
+        description="every hour from a week before the alert to a day after it. null if it was"
+        " found before LabFlow stored this, until the next detection"
+    )
     related: list[AnomalyItem] = Field(
         description="other alerts in the same department at the same time, at most 20"
     )

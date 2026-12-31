@@ -1,14 +1,17 @@
 # Interface
 
-A React application with three pages. With the stack running, it is at <http://127.0.0.1:8081>.
+A React application with six pages, and one more for each alert and each ingested file. With the stack running, it is at <http://127.0.0.1:8081>.
 
 | Page | Shows |
 |---|---|
 | Operations | Eight main figures, completed tests per day, active alerts, open tests by the hour, and the expected workload |
 | Analytics | Tests and error rates over time, turnaround times, departments and laboratories compared, a heatmap of the week, and every instrument |
+| Anomalies | Every alert with its severity, what was observed and what was expected |
+| One alert | The hours around it, observed against expected, the score against its threshold, how it was detected, and other alerts at the same time |
+| Forecasts | The next seven days with their interval, the last four weeks against their forecasts, the busiest day and hours, departments, laboratories or instruments by day, and how good the forecasts are |
+| Ingestion | Upload, all jobs with their counts and speed, rejected rows per day, and the reasons |
+| One job | Progress and counts, why rows were rejected, and the rejected rows as they were received |
 | System status | Whether the API and the database answer |
-
-Pages for ingestion, anomalies and forecasts follow in Session 12.
 
 ## Filters
 
@@ -19,7 +22,9 @@ Days, laboratory, department, instrument and test category apply to everything o
 - **"30 days" means the last 30 days with data**, because the simulated data does not end today.
 - **Only combinations that exist can be chosen.** After choosing hematology, no thyroid tests are offered.
   A new choice removes an earlier one that contradicts it.
-- **Two parts do not follow the dates:** active alerts and the forecast always belong to the end of the data. They say so.
+- **Some parts do not follow the dates.** Active alerts and forecasts always belong to the end of the data. They
+  say so. The forecast page offers no dates, but keeps them for the other pages.
+- **Ingestion only has a number of days.** A file belongs to no single laboratory.
 
 ## What to know when reading the numbers
 
@@ -31,6 +36,9 @@ Days, laboratory, department, instrument and test category apply to everything o
   almost none.
 - **The heatmap shows averages, not sums**, because ten days contain some weekdays twice. It covers at most
   208 days, which is as many hours as the API gives in one answer.
+- **The busiest hours** are the three hours of the day in which most tests arrived in the last four weeks.
+  Forecasts are made per day, so this is what happened and not a prediction.
+- **"Usual error"** is the average distance between forecast and reality as a share of the workload (WAPE).
 - **All times are UTC.**
 
 ## States
@@ -44,7 +52,11 @@ Each part of a page loads by itself, so a slow or broken one does not stop the o
 | Refused by the API | The reason and the request ID, without a second attempt |
 | Outage | One more attempt, then a message and a button |
 
-Questions are asked again every minute, so newly ingested results appear without reloading.
+Questions are asked again every minute, so newly ingested results appear without reloading. A running job
+is asked for every second, and when it is done, everything else is asked for again.
+
+The ingestion page also works with an empty database, because that is how data gets there. A file that nobody
+works on for 15 seconds leads to a hint that the worker may not be running.
 
 ## Accessibility
 

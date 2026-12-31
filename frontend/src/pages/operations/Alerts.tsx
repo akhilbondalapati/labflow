@@ -1,23 +1,23 @@
+import { Link, useLocation } from 'react-router'
+
 import { useApi } from '../../api/useApi'
 import { DataCard } from '../../components/DataCard'
+import { SeverityBadge } from '../../components/SeverityBadge'
 import { useScope } from '../../filters/useFilters'
-import { capitalized, dayAndTime } from '../../lib/format'
-import type { AnomalyItem, Severity } from '../../types/api'
-
-const SEVERITY: Record<Severity, { icon: string; tone: string }> = {
-  low: { icon: '○', tone: 'text-muted' },
-  medium: { icon: '◐', tone: 'text-warn' },
-  high: { icon: '●', tone: 'text-bad' },
-}
+import { METHODS } from '../../lib/anomalies'
+import { dayAndTime } from '../../lib/format'
+import type { AnomalyItem } from '../../types/api'
 
 function Alert({ alert }: { alert: AnomalyItem }) {
-  const { icon, tone } = SEVERITY[alert.severity]
+  const { search } = useLocation()
   return (
     <li className="py-3 first:pt-0 last:pb-0">
       <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-        <span className="font-medium">{capitalized(alert.category.replaceAll('_', ' '))}</span>
-        <span className={`text-xs font-medium ${tone}`}>
-          <span aria-hidden>{icon}</span> {capitalized(alert.severity)}
+        <Link to={{ pathname: `/anomalies/${String(alert.id)}`, search }} className="link">
+          {METHODS[alert.category].name}
+        </Link>
+        <span className="text-xs">
+          <SeverityBadge severity={alert.severity} />
         </span>
       </p>
       <p className="mt-0.5 text-sm">{alert.summary}</p>
