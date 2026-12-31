@@ -71,6 +71,10 @@ missed a later drift completely, because a previous one had raised the "usual" w
 - **Busy days** count as ordinary ones in later workload baselines.
 - **New places** raise no alert in their first 14 days.
 
+**Rejected rows count once**, in the first file that had them. Whoever corrects a few rows usually sends the
+whole file again. Before this rule, a file with the default dataset twice in it, sent
+after the original, raised 116 false alerts.
+
 ## No looking ahead
 
 A detector may only use what was known at that hour. The end of a test, its failure and its result
@@ -90,6 +94,12 @@ have.
 What an alert said when it was raised never changes. While the anomaly lasts, only `severity`,
 `resolved_at` and `peak`, the strongest hour, are updated. Running detection again adds only new
 alerts. An open alert that the data no longer supports is closed, not deleted.
+
+Each alert also keeps its `series`: observed, expected and score for every hour from a week before it to a day
+after it. The interface draws it. It is stored rather than calculated when asked for, because it then shows
+what the detector saw, and because detection has to read everything. All its values are for windows of the same
+length as the alert's, since the samples of three hours cannot be compared with those of ten. An alert from before
+migration 0008 gets its series from the next `make detect`.
 
 Detection reads everything each time. That takes 1.2 seconds for 183,000 tests. A million tests
 take 7.5 seconds and 0.9 GB of memory.

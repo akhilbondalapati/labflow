@@ -11,7 +11,10 @@ make data
 make ingest
 ```
 
-To ingest other files, run this from `backend/`:
+Or upload files on the [ingestion page](http://127.0.0.1:8081/ingestion). `make data-week` writes seven daily
+files to `data/week` that follow the default dataset, to try it.
+
+To ingest other files from the command line, run this from `backend/`:
 
 ```bash
 uv run --env-file ../.env python -m app.ingestion files ../data/small/source
@@ -47,7 +50,45 @@ and the database itself checks that `received = accepted + rejected + duplicates
   so a folder that receives a new file each day can be ingested repeatedly. `--again` starts
   over with a new run, for example after the catalog was extended. It adds no result twice, but
   rows that are still rejected are quarantined again under the new run.
+- **A corrected file is a new file.** Rows that are still wrong are rejected again, and data quality counts
+  every file that was received. Anomaly detection counts such a row only once, so sending a file again
+  raises no alert.
 - **One ingestion runs at a time**, enforced by a PostgreSQL advisory lock.
+
+## Uploads
+
+```mermaid
+flowchart LR
+    page["Ingestion page"] -->|"POST /ingestion/jobs"| api[API]
+    api -->|"1. the file"| folder[("Shared folder")]
+    api -->|"2. a pending run"| runs[("ingestion_runs")]
+    runs --> worker[Worker]
+    folder --> worker
+    worker -->|"steps above, then<br/>detection and forecast"| db[("PostgreSQL")]
+```
+
+The API only receives the file. A worker, the `worker` service of the stack, ingests it with the same code
+as the command line. [ADR 0015](adr/0015-upload-queue.md) explains the design.
+
+- **A file may have 250 MB.** `LABFLOW_MAX_UPLOAD_MB` changes that. The size is checked while the file
+  arrives, and it is never held in memory.
+- **A known file changes nothing.** The answer is then 200 with the earlier job, instead of 202 with a new one. A
+  file whose job failed continues in the same job.
+- **The worker can stop at any time.** After a restart it continues after the last complete batch. It was
+  killed in the middle of 378,404 rows, continued after row 165,000, and the counts were right.
+- **Detection and the forecast run once**, after the last waiting file, with their default settings.
+- **If a file keeps waiting,** the worker is probably not running. `docker compose ps worker` tells.
+
+Analytics stay available while a large file is ingested. One client asked five endpoints in turn, before and
+during the ingestion of a million rows:
+
+| | Answers | Median | P95 | Slowest |
+|---|---|---|---|---|
+| Worker idle | 620 | 4 ms | 16 ms | 21 ms |
+| Worker ingesting | 910 | 9 ms | 52 ms | 167 ms |
+
+Measured once on 2026-12-30, locally on the Apple M3 Pro described [below](#speed), through nginx, with 190,000
+results in the database at the start. This shows that they do not block each other. It is not a load test.
 
 ## Loading
 
@@ -216,7 +257,5 @@ How this was measured:
 
 ## Not built yet
 
-- Starting an ingestion through the API. It will need a background worker, because a large
-  file must not block a request.
 - Turnaround, waiting and run times are not stored. They are differences between times that
   every result already has, so queries will calculate them.

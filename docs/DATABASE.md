@@ -36,7 +36,7 @@ have no foreign keys of their own.
 | Reference | `laboratories`, `departments`, `instruments`, `reagent_batches`, `test_definitions`, `unit_conversions` | What exists |
 | Results | `samples`, `test_results` | What happened. These are the large tables |
 | Totals | `daily_tests`, `instrument_days` | Tests per day, and time in use per instrument and day |
-| Ingestion | `ingestion_runs`, `rejected_records` | Where data came from, and what was refused |
+| Ingestion | `ingestion_runs`, `rejected_records` | Where data came from, what was refused, and which uploads are waiting |
 | Analysis | `model_versions`, `detected_anomalies`, `forecast_runs`, `forecast_series`, `workload_forecasts` | What the models concluded |
 
 The specification suggests two more tables, which were left out on purpose:
@@ -117,14 +117,14 @@ missing migrations and sets up the API's role.
 | Role | Can | Used by |
 |---|---|---|
 | `labflow` | Everything | Migrations only |
-| `labflow_api` | Read, insert and update rows. Only read the totals | The API |
+| `labflow_api` | Read, insert and update rows. Only read the totals | The API, the worker and the commands |
 
 The API cannot delete rows or change tables, so a flaw in it cannot erase the audit trail.
 
 To change the schema, edit the models and then run this from `backend/`:
 
 ```bash
-uv run --env-file ../.env alembic revision --autogenerate --rev-id 0006 -m "short description"
+uv run --env-file ../.env alembic revision --autogenerate --rev-id 0009 -m "short description"
 ```
 
 Always read the generated file. Alembic misses changed check constraints and leaves enum

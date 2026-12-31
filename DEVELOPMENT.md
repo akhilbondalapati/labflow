@@ -4,12 +4,12 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 
 ## Current state
 
-- **Finished:** Sessions 1 to 11: foundation, data generator, database schema, ingestion with
+- **Finished:** Sessions 1 to 12: foundation, data generator, database schema, ingestion with
   validation, bulk loading and benchmarks, analytics API, statistical anomaly detection
-  and its evaluation, workload forecasting, API performance, operations and analytics pages
-- **Next:** Session 12, pages for ingestion, anomalies and forecasts, [issue 9](https://github.com/akhilbondalapati/labflow/issues/9).
+  and its evaluation, workload forecasting, API performance, all pages of the interface except system performance, uploads
+- **Next:** Session 13, benchmarks with 500,000 records and more, [issue 10](https://github.com/akhilbondalapati/labflow/issues/10).
   Not started, needs Akhil's go-ahead.
-- **Branch:** `feat/dashboard`, with a pull request into `main`. Start Session 12
+- **Branch:** `feat/workspaces`, with a pull request into `main`. Start Session 13
   from `main` once it is merged.
 
 ## Roadmap
@@ -27,8 +27,8 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 | 9 | Workload forecasting | [7](https://github.com/akhilbondalapati/labflow/issues/7) | Done |
 | 10 | API performance | [8](https://github.com/akhilbondalapati/labflow/issues/8) | Done |
 | 11 | Operations and analytics pages | [9](https://github.com/akhilbondalapati/labflow/issues/9) | Done |
-| 12 | Ingestion, anomaly and forecast pages | [9](https://github.com/akhilbondalapati/labflow/issues/9) | Next |
-| 13 | Large-scale benchmarks | [10](https://github.com/akhilbondalapati/labflow/issues/10) | |
+| 12 | Ingestion, anomaly and forecast pages | [9](https://github.com/akhilbondalapati/labflow/issues/9) | Done |
+| 13 | Large-scale benchmarks | [10](https://github.com/akhilbondalapati/labflow/issues/10) | Next |
 | 14 | End-to-end tests, accessibility, security | [11](https://github.com/akhilbondalapati/labflow/issues/11) | |
 | 15 | Portfolio documentation | [12](https://github.com/akhilbondalapati/labflow/issues/12) | |
 
@@ -53,7 +53,7 @@ database access, TypeScript 6 with ESLint, a separate simulator project, guarded
 columns, a BRIN index for time ranges, a catalog that records cannot extend, COPY with
 resumable runs, metrics calculated on request, one statistical test for each kind of
 anomaly, no Isolation Forest, one simple forecast for every place, totals per day kept by
-triggers, and filters in the address.
+triggers, filters in the address, and uploads that wait in PostgreSQL for a worker.
 
 Additions to the specification:
 
@@ -64,15 +64,15 @@ Additions to the specification:
 
 Proposals for later sessions, not decided yet:
 
-- **Session 12, `POST /ingestion/jobs`:** the upload page needs it. Run ingestion in a worker
-  that claims `pending` runs from PostgreSQL, instead of adding Redis. Sessions 5 and 6 left it
-  out because nothing creates such jobs yet.
 - **Session 13:** `benchmarks/ingestion_benchmark.py` measures 10,000, 100,000 and a million
   records. What is missing from issue 10 is 500,000 and the charts.
 - **Answers about a full year** take 0.25 s for the overview and turnaround times, and over a second
   with ten clients. If the dashboard offers years, remember answers until the next ingestion.
 - **Session 13, system performance page:** section 10 asks for it, but no session of the plan includes it. It
   fits next to the benchmarks whose results it shows.
+- **Session 14, security:** the API accepts uploads without a login. It is only reachable from the same computer
+  and refuses what other sites can make a browser send, but it does not check the `Host` header, so DNS
+  rebinding is still possible.
 - **Detectors:** the workload detector could compare itself with a z-score, which raised fewer false
   alarms, and queue alerts could need a second reason. Either needs new evaluation seeds, because
   101 to 110 have been seen.
@@ -92,6 +92,9 @@ Proposals for later sessions, not decided yet:
   to a network.
 - Rows can only be deleted by the database owner. That is deliberate, but it means there is no
   retention or cleanup feature.
+- The worker analyses with the default settings. If it stops between ingestion and analysis, run `make detect`
+  and `make forecast`, or upload another file.
+- Data quality counts every file that was received, so rows that are still wrong in a corrected file count again.
 - Backend tests replace their databases, so two test runs against one server at the same time
   would collide.
 - Node.js 25 prints an engine warning because Vitest supports 24 and 26. CI and the
@@ -101,6 +104,23 @@ Proposals for later sessions, not decided yet:
   end is small. The operations page therefore shows it by the hour.
 
 ## Session log
+
+### Session 12, 2026-12-30
+
+Added the pages for ingestion, anomalies and forecasts, and a page for each alert and each ingested file. Files
+can be uploaded: the API queues them, and a new `worker` service ingests them and then runs detection and the
+forecast. Migration 0008 stores the hours around each alert, so its page can show observed against expected.
+
+Decided here (ADR 0015): the table of ingestion runs is the queue, without Redis. The upload accepts only a
+content type that other sites cannot send without permission.
+
+Found by trying it, not by tests: sending the same rejected rows again raised 116 false alerts, so detection now
+counts such a row once. A refused upload only said "The request is invalid", and file names were broken
+into single letters on a phone. The upload was tried through nginx with files of 260 MB (refused) and 220 MB. The
+worker was killed in the middle of a file and continued with the right counts. While it ingested a million rows,
+the slowest 5% of analytics answers went from 16 to 52 ms.
+
+33 bugs were planted one at a time. The tests caught 31, and the other two after more tests.
 
 ### Session 11, 2026-12-30
 
