@@ -46,7 +46,8 @@ data: ## Generate the default synthetic dataset in data/default
 	cd simulation && uv run python -m labsim --out ../data/default --force
 
 data-week: ## Generate seven daily files that follow the default dataset, to try the upload
-	cd simulation && uv run python -m labsim --days 187 --partition day --out ../data/longer --force
+	# Its records get other numbers, because those of the default dataset belong to other tests.
+	cd simulation && uv run python -m labsim --days 187 --partition day --first-id 1000001 --out ../data/longer --force
 	mkdir -p data/week
 	cp $$(ls data/longer/source/* | tail -7) data/week
 

@@ -88,6 +88,7 @@ class SimulationConfig(_Section):
     start: date = date(2026, 1, 1)
     days: int = Field(default=180, ge=1, le=3650)
     laboratories: int = Field(default=3, ge=1, le=99)
+    first_id: int = Field(default=1, ge=1, description="where records and samples start to count")
     workload: Workload = Workload()
     operations: Operations = Operations()
     episodes: Episodes = Episodes()

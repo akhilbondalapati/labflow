@@ -20,6 +20,7 @@ uv run python -m labsim --out ../data/small --days 30 --laboratories 1 --seed 7
 | `--config FILE` | Read parameters from a TOML file, such as those in `simulation/configs` |
 | `--seed`, `--days`, `--laboratories` | Override the main parameters |
 | `--format csv` or `jsonl` | Output format |
+| `--first-id` | First number of records and samples. Data that is added to another run needs its own numbers |
 | `--partition day` | One file per delivery day, to imitate incremental feeds |
 | `--force` | Replace an earlier output. Folders it did not create are never touched |
 

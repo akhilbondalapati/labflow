@@ -225,6 +225,25 @@ def test_the_same_seed_gives_identical_files_in_separate_processes(tmp_path: Pat
     assert a["source/records.csv"] != c["source/records.csv"]
 
 
+def test_another_first_id_changes_only_the_numbers(tmp_path: Path) -> None:
+    """Two runs can be loaded into one database only if their records have different numbers."""
+
+    def rows(name: str, first_id: int = 1) -> list[dict[str, str]]:
+        config = only(days=2, laboratories=1, first_id=first_id)
+        write_simulation(simulate(config), tmp_path / name)
+        with (tmp_path / name / "source" / "records.csv").open() as file:
+            return list(csv.DictReader(file))
+
+    usual, moved = rows("usual"), rows("moved", first_id=1_000_001)
+    assert usual[0]["record_id"] == "REC-000000001"
+    for before, after in zip(usual, moved, strict=True):
+        for column in ("record_id", "sample_id"):
+            name, number = before[column].split("-")
+            assert after[column] == f"{name}-{int(number) + 1_000_000:09d}"
+            before[column] = after[column]
+        assert before == after
+
+
 def test_output_matches_the_recorded_checksum(tmp_path: Path) -> None:
     """Fails when the generated data changes, on purpose or not, on any platform.
 
