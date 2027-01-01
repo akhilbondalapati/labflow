@@ -4,14 +4,9 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 
 ## Current state
 
-- **Finished:** Sessions 1 to 14: foundation, data generator, database schema, ingestion with
-  validation, bulk loading and benchmarks, analytics API, statistical anomaly detection
-  and its evaluation, workload forecasting, API performance, all pages of the interface, uploads,
-  large-scale benchmarks with charts, end-to-end tests, accessibility and a security review
-- **Next:** Session 15, portfolio documentation, [issue 12](https://github.com/akhilbondalapati/labflow/issues/12).
-  Not started, needs Akhil's go-ahead.
-- **Branch:** `feat/end-to-end-tests`, with a pull request into `main`. Start Session 15
-  from `main` once it is merged.
+- **Finished:** all 15 sessions of the plan. The [README](README.md) says what was built and measured.
+- **Next:** nothing is planned. Ideas are under [Proposals](#decisions), and each needs Akhil's go-ahead.
+- **Branch:** `docs/portfolio`, with a pull request into `main`.
 
 ## Roadmap
 
@@ -31,7 +26,7 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 | 12 | Ingestion, anomaly and forecast pages | [9](https://github.com/akhilbondalapati/labflow/issues/9) | Done |
 | 13 | Large-scale benchmarks, system performance page | [10](https://github.com/akhilbondalapati/labflow/issues/10) | Done |
 | 14 | End-to-end tests, accessibility, security | [11](https://github.com/akhilbondalapati/labflow/issues/11) | Done |
-| 15 | Portfolio documentation | [12](https://github.com/akhilbondalapati/labflow/issues/12) | Next |
+| 15 | Portfolio documentation | [12](https://github.com/akhilbondalapati/labflow/issues/12) | Done |
 
 ## Performance targets
 
@@ -44,7 +39,7 @@ Measured locally on an Apple M3 Pro. [BENCHMARKS.md](docs/BENCHMARKS.md) has the
 | Analytical API P95 latency | < 200 ms | 84 ms at the slowest endpoint, for a month with 10 clients. **Missed for a full year:** 250 ms with one client, [more](docs/PERFORMANCE.md) |
 | Anomaly detection F1 | ≥ 0.90 | **Missed:** 0.79 (0.74 to 0.82), see [why](docs/ANOMALY_DETECTION.md#why-not-090) |
 | Seven-day forecast MAPE | < 15% | 5.4% (5.2 to 5.7) for all samples per day, [more](docs/FORECASTING.md#results) |
-| Backend test coverage | ≥ 85% | 99% of the backend so far |
+| Backend test coverage | ≥ 85% | 99% |
 
 ## Decisions
 
@@ -62,7 +57,7 @@ Additions to the specification:
 - **Vitest** for component tests, and Playwright for the whole system.
 - **GitHub Actions pinned to commit hashes**, because a tag can be moved.
 
-Proposals for later sessions, not decided yet:
+Proposals, not decided yet:
 
 - **Answers about a full year** take 0.25 s for the overview and turnaround times, and over a second
   with ten clients. If the dashboard offers years, remember answers until the next ingestion.
@@ -78,8 +73,9 @@ Proposals for later sessions, not decided yet:
 
 - Branches are `feat/...`, `fix/...`, `perf/...` or `docs/...`, merged by pull request.
 - Commits follow Conventional Commits. Each one is a working change.
-- Run `make check` before pushing, and `make e2e` after changing the interface, containers or nginx. Integration tests fail, rather than skip, without a
-  database.
+- Run `make check` before pushing, and `make e2e` after changing the interface, containers or nginx. Integration tests
+  fail, rather than skip, without a database.
+- Run `make screenshots` after changing how a page looks, on a stack that was filled as in the [demo](docs/DEMO.md).
 
 ## Known limitations
 
@@ -101,6 +97,25 @@ Proposals for later sessions, not decided yet:
   end is small. The operations page therefore shows it by the hour.
 
 ## Session log
+
+### Session 15, 2027-01-01
+
+Rewrote the README, and added the [demo](docs/DEMO.md), the [interview guide](docs/INTERVIEW_GUIDE.md), screenshots that
+`make screenshots` takes from a running stack, and the missing diagrams of detection and forecasting.
+
+The README was followed twice on new copies of the repository, the first time with empty caches for packages. All counts were the same as
+in the documentation, and both evaluations of the models gave the same numbers in every digit.
+
+Found by being a stranger to the project:
+
+- **Changing the port did not work.** The README said that it could be changed in `.env`, but only the containers
+  followed. `make ingest` would have written to whatever database listened on the old port. All addresses now follow from `DB_PORT`.
+- **The demo raised false alarms.** The seven files of `make data-week` used about 50 record numbers that belonged to other tests in the
+  default dataset. They were rejected as conflicts, and five alerts followed. The files have numbers of their own now. All four
+  events that were simulated in that week are reported.
+
+If your `.env` is older than this session, it still works. To change a port, copy the new lines from `.env.example`.
+
 
 ### Session 14, 2027-01-01
 
