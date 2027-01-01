@@ -4,6 +4,7 @@ coverage
 tests
 e2e
 playwright.config.ts
+screenshots.ts
 playwright-report
 Dockerfile
 .dockerignore

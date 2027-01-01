@@ -4,7 +4,7 @@
 # this name as well (frontend/e2e/stack.ts).
 E2E := COMPOSE_PROJECT_NAME=labflow-e2e DB_PORT=5434 API_PORT=8002 WEB_PORT=8082 docker compose
 
-.PHONY: help setup up down watch logs dev-api dev-worker dev-web migrate data data-week data-million ingest detect forecast types benchmark benchmark-indexes benchmark-ingestion benchmark-api benchmark-anomalies benchmark-forecasts charts check lint test test-unit e2e audit build
+.PHONY: help setup up down watch logs dev-api dev-worker dev-web migrate data data-week data-million ingest detect forecast types benchmark benchmark-indexes benchmark-ingestion benchmark-api benchmark-anomalies benchmark-forecasts charts screenshots check lint test test-unit e2e audit build
 
 help: ## Show this help
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
@@ -98,6 +98,9 @@ benchmark-forecasts: ## Compare forecasting methods on ten datasets (about 3 min
 
 charts: ## Draw the charts of the documentation from the saved benchmark results
 	cd backend && PYTHONPATH=.:../benchmarks uv run python ../benchmarks/charts.py
+
+screenshots: ## Take the pictures of the documentation from the running stack (after the steps in the README)
+	cd frontend && npx playwright install --only-shell chromium && node screenshots.ts "http://$$(docker compose port web 8080)"
 
 check: lint test build ## Run everything CI runs, except what needs the full stack (`make e2e`) and `make audit`
 
