@@ -257,8 +257,3 @@ How this was measured:
 - Peak memory is that of the Python process, not of PostgreSQL.
 
 `make benchmark-ingestion` repeats it in about 12 minutes.
-
-## Not built yet
-
-- Turnaround, waiting and run times are not stored. They are differences between times that
-  every result already has, so queries will calculate them.

@@ -21,6 +21,9 @@ def main(arguments: list[str] | None = None) -> int:
     parser.add_argument("--seed", type=int)
     parser.add_argument("--days", type=int)
     parser.add_argument("--laboratories", type=int)
+    parser.add_argument(
+        "--first-id", type=int, help="start of the numbers, for data that is added to another run"
+    )
     parser.add_argument("--format", choices=["csv", "jsonl"], default="csv")
     parser.add_argument(
         "--partition", choices=["none", "day"], default="none", help="one file, or one per day"
@@ -31,7 +34,11 @@ def main(arguments: list[str] | None = None) -> int:
     started = time.perf_counter()
     try:
         config = load_config(
-            args.config, seed=args.seed, days=args.days, laboratories=args.laboratories
+            args.config,
+            seed=args.seed,
+            days=args.days,
+            laboratories=args.laboratories,
+            first_id=args.first_id,
         )
         manifest = write_simulation(
             simulate(config), args.out, args.format, args.partition, replace=args.force

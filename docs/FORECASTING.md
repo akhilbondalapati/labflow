@@ -32,6 +32,18 @@ the actual numbers. All of this is simulated data. [Results](#results)
 
 **forecast = current level × usual pattern of a week**
 
+```mermaid
+flowchart LR
+    stored[("Results")] --> count["Count per day<br/>for 108 series"]
+    count --> pattern["Pattern<br/>26 weeks"]
+    count --> level["Level<br/>recent days count more"]
+    pattern & level --> forecast["Next 7 days"]
+    count --> backtest["Repeat for every past day,<br/>with earlier days only"]
+    backtest --> errors["Errors of<br/>the last 56 days"]
+    errors --> interval["90% interval"]
+    forecast & interval --> run[("forecast_runs,<br/>workload_forecasts")]
+```
+
 1. **Pattern.** The average Monday, Tuesday and so on of the last 26 weeks. It changes slowly, so
    many weeks count equally.
 2. **Level.** How busy recent days were compared with that pattern. Recent days count more: after 7

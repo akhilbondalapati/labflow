@@ -97,6 +97,7 @@ class _Formatter:
     def __init__(self, simulation: Simulation) -> None:
         self._start = np.datetime64(simulation.config.start, "s")
         self._records = simulation.records
+        self._first_id = simulation.config.first_id
 
     def timestamps(self, seconds: Ints) -> list[str]:
         text = np.datetime_as_string(self._start + seconds.astype("timedelta64[s]"), unit="s")
@@ -117,8 +118,8 @@ class _Formatter:
             yield (
                 int(r.test[i]),
                 {
-                    "record_id": f"REC-{record + 1:09d}",
-                    "sample_id": f"SMP-{r.sample[i] + 1:09d}",
+                    "record_id": f"REC-{self._first_id + record:09d}",
+                    "sample_id": f"SMP-{self._first_id + r.sample[i]:09d}",
                     "laboratory_id": laboratory_id(laboratory),
                     "department": department.name,
                     "instrument_id": (

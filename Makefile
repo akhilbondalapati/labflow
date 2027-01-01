@@ -4,7 +4,7 @@
 # this name as well (frontend/e2e/stack.ts).
 E2E := COMPOSE_PROJECT_NAME=labflow-e2e DB_PORT=5434 API_PORT=8002 WEB_PORT=8082 docker compose
 
-.PHONY: help setup up down watch logs dev-api dev-worker dev-web migrate data data-week data-million ingest detect forecast types benchmark benchmark-indexes benchmark-ingestion benchmark-api benchmark-anomalies benchmark-forecasts charts check lint test test-unit e2e audit build
+.PHONY: help setup up down watch logs dev-api dev-worker dev-web migrate data data-week data-million ingest detect forecast types benchmark benchmark-indexes benchmark-ingestion benchmark-api benchmark-anomalies benchmark-forecasts charts screenshots check lint test test-unit e2e audit build
 
 help: ## Show this help
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
@@ -46,7 +46,8 @@ data: ## Generate the default synthetic dataset in data/default
 	cd simulation && uv run python -m labsim --out ../data/default --force
 
 data-week: ## Generate seven daily files that follow the default dataset, to try the upload
-	cd simulation && uv run python -m labsim --days 187 --partition day --out ../data/longer --force
+	# Its records get other numbers, because those of the default dataset belong to other tests.
+	cd simulation && uv run python -m labsim --days 187 --partition day --first-id 1000001 --out ../data/longer --force
 	mkdir -p data/week
 	cp $$(ls data/longer/source/* | tail -7) data/week
 
@@ -98,6 +99,9 @@ benchmark-forecasts: ## Compare forecasting methods on ten datasets (about 3 min
 charts: ## Draw the charts of the documentation from the saved benchmark results
 	cd backend && PYTHONPATH=.:../benchmarks uv run python ../benchmarks/charts.py
 
+screenshots: ## Take the pictures of the documentation from the running stack (after the steps in the README)
+	cd frontend && npx playwright install --only-shell chromium && node screenshots.ts "http://$$(docker compose port web 8080)"
+
 check: lint test build ## Run everything CI runs, except what needs the full stack (`make e2e`) and `make audit`
 
 lint: ## Lint and type-check every project
@@ -108,7 +112,7 @@ lint: ## Lint and type-check every project
 test: ## Run all tests with coverage (starts the database)
 	cd simulation && uv run pytest --cov
 	docker compose up --detach --wait db
-	cd backend && uv run pytest --cov
+	cd backend && LABFLOW_TEST_DATABASE_URL="postgresql+psycopg://labflow:labflow@$$(docker compose port db 5432)/labflow_test" uv run pytest --cov
 	cd frontend && npm test
 
 test-unit: ## Run only the backend tests that need no database
