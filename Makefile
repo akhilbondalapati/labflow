@@ -108,7 +108,7 @@ lint: ## Lint and type-check every project
 test: ## Run all tests with coverage (starts the database)
 	cd simulation && uv run pytest --cov
 	docker compose up --detach --wait db
-	cd backend && uv run pytest --cov
+	cd backend && LABFLOW_TEST_DATABASE_URL="postgresql+psycopg://labflow:labflow@$$(docker compose port db 5432)/labflow_test" uv run pytest --cov
 	cd frontend && npm test
 
 test-unit: ## Run only the backend tests that need no database
