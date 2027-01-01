@@ -64,13 +64,28 @@ works on for 15 seconds leads to a hint that the worker may not be running.
 
 ## Accessibility
 
-- **Everything works with a keyboard**, including charts and the heatmap, which are read with the arrow keys.
+The goal is WCAG 2.2, level AA.
+
+- **Everything works with a keyboard**, including charts and the heatmap, which are read with the arrow keys. Screen readers
+  announce each value.
+- **The focus is always somewhere sensible.** A new page starts at its title. Buttons that have nothing left to do stay, because
+  the focus would be lost with them.
 - **Every chart is also a table**, which can be downloaded as CSV.
 - **No meaning depends on color alone.** Alerts have a symbol and a word, and changes say "better" or "worse".
-  The order of the line colors was checked for color blindness. Some of them are pale on white, which is
-  another reason for the tables.
+  The order of the line colors was checked for color blindness.
+- **Nothing has to be scrolled sideways** down to a width of 320 pixels, which is also a zoom of 400%. Wide tables scroll
+  within their card.
+- **High contrast modes of the system** keep the colors that carry data.
 
-An audit with real assistive technology has not been done. Session 14 covers accessibility.
+`make e2e` checks this on every page, with charts as tables, with open filters and with error messages, at two
+widths. axe covers the rules that a program can judge. Separate tests press the keys: every stop of the Tab key must be
+visible and marked, and no button may lose the focus.
+
+What is missing:
+
+- **Nobody has tried it with a screen reader.** The tests check what the browser tells one.
+- **Some line colors have less than 3:1 contrast** on white. The tables are the alternative.
+- Programs find only a part of all problems. In Session 14, axe found one of twelve.
 
 ## Code
 

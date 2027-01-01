@@ -20,7 +20,8 @@ flowchart LR
 ```
 
 The browser only ever calls its own origin, and nginx (or Vite in development) forwards API
-paths. The API therefore needs no CORS configuration.
+paths. The API therefore needs no CORS configuration. It refuses requests for other host names
+([ADR 0017](adr/0017-allowed-hosts.md)). [SECURITY.md](SECURITY.md) describes what protects the system.
 
 The API starts only after `migrate` has brought the schema up to date. Tables, constraints,
 indexes and roles are described in [DATABASE.md](DATABASE.md).
@@ -96,11 +97,12 @@ draws them. [INTERFACE.md](INTERFACE.md) describes the pages.
 ```mermaid
 sequenceDiagram
     participant C as Client
-    participant M as RequestContextMiddleware
+    participant M as Middleware
     participant R as FastAPI route
     participant P as Connection pool
     C->>M: request, optional X-Request-ID
     M->>M: accept a safe ID or generate one
+    M->>M: refuse other hosts (421)
     M->>R: run the route in a worker thread
     R->>P: check out a connection
     P-->>R: rows, or an error within a time limit
@@ -131,6 +133,20 @@ sequenceDiagram
 
 If liveness checked the database, a database outage would also restart healthy API
 containers. Successful probes are logged at DEBUG level so they do not drown real traffic.
+
+## Tests
+
+| Level | What it proves | Command |
+|---|---|---|
+| Simulator | The data and its answer key belong together | `make test` |
+| Backend | Rules, metrics and recovery, most of it against a real PostgreSQL | `make test` |
+| Components | What each page does with every kind of answer | `make test` |
+| End to end | The containers, nginx, the worker and a real browser work together | `make e2e` |
+
+The end-to-end tests ([frontend/e2e](../frontend/e2e)) start a second stack with an empty database. They upload a file through
+the page and compare the counts with the answer key, follow the main workflows, check accessibility and security, and
+finally stop the database, the API and the worker one after another. Nothing is simulated except a few failed answers.
+A test also fails if the browser reports an error that it did not expect, and no test is repeated until it passes.
 
 ## Configuration
 

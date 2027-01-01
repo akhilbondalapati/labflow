@@ -48,8 +48,11 @@ Built so far:
 - **Interface:** operations, analytics, anomalies, forecasts, ingestion and performance. Each alert shows what was observed
   and expected around it. The filters are part of the address, so every view can be shared. Each chart is also a table that can be downloaded, and everything works
   with a keyboard. See [the interface guide](docs/INTERFACE.md).
+- **End-to-end tests:** a real browser uploads a file, compares the result with the answer key, follows the main workflows,
+  checks accessibility, and sees the database, the API and the worker fail and recover.
+- **Security review:** its findings are fixed or documented in [the security guide](docs/SECURITY.md).
 
-End-to-end tests and the portfolio documentation are still missing. [DEVELOPMENT.md](DEVELOPMENT.md) has the
+The portfolio documentation is still missing. [DEVELOPMENT.md](DEVELOPMENT.md) has the
 roadmap.
 
 ## Run it
@@ -94,8 +97,8 @@ make setup
 make check
 ```
 
-`make check` runs linting, type checks, all tests and the production build. `make help`
-lists the other commands.
+`make check` runs linting, type checks, unit and integration tests and the production build. `make e2e` tests the whole system
+in a browser, with a stack of its own, so your data stays as it is. `make help` lists the other commands.
 
 ## Stack
 
@@ -105,7 +108,7 @@ lists the other commands.
 | Database | PostgreSQL 18, Alembic |
 | Frontend | React, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, Recharts |
 | Simulation | Python, NumPy |
-| Quality | pytest, mypy, Ruff, Vitest, ESLint, GitHub Actions |
+| Quality | pytest, mypy, Ruff, Vitest, Playwright, axe, ESLint, GitHub Actions |
 
 ## Documentation
 
@@ -116,6 +119,7 @@ lists the other commands.
 - [Performance: response times under load, before and after](docs/PERFORMANCE.md)
 - [Benchmarks: all measurements with charts, and how to repeat them](docs/BENCHMARKS.md)
 - [Interface: pages, filters and states](docs/INTERFACE.md)
+- [Security: review, protection and accepted risks](docs/SECURITY.md)
 - [Anomaly detection: methods, alerts and evaluation](docs/ANOMALY_DETECTION.md)
 - [Forecasting: method, intervals and evaluation](docs/FORECASTING.md)
 - [Synthetic data: design and assumptions](docs/SIMULATION.md)
