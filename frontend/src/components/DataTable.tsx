@@ -6,7 +6,7 @@ const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 })
 export function DataTable({ caption, table }: { caption: string; table: Table }) {
   return (
     // Focusable, because a keyboard could not scroll it otherwise.
-    <div tabIndex={0} role="region" aria-label={`${caption}, table`} className="max-h-80 overflow-auto">
+    <div tabIndex={0} role="region" aria-label={`${caption}, table`} className="relative max-h-80 overflow-auto">
       <table className="w-full text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="sticky top-0 bg-surface">

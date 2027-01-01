@@ -6,6 +6,7 @@
   --color-canvas: #f6f7f8;
   --color-surface: #ffffff;
   --color-line: #dde1e5;
+  --color-edge: #7c8793; /* around what can be filled in, at least 3:1 on white */
   --color-ink: #17212b;
   --color-muted: #55626f;
   --color-accent: #0f5c6e;
@@ -42,8 +43,18 @@
   body {
     @apply bg-canvas text-ink antialiased;
   }
-  :focus-visible {
+  /* A date has parts and a button, and the focus is on one of them. */
+  :focus-visible,
+  [type='date']:focus-within {
     @apply outline-2 outline-offset-2 outline-accent;
+  }
+  /* Bars, squares and samples of colors carry data, so they keep their color when somebody lets the
+     system choose the colors. */
+  @media (forced-colors: active) {
+    span[aria-hidden]:empty,
+    [aria-hidden] span:empty {
+      forced-color-adjust: none;
+    }
   }
 }
 
@@ -55,6 +66,6 @@
     @apply font-medium text-accent underline underline-offset-2;
   }
   .field {
-    @apply h-9 w-full min-w-0 rounded-md border border-line bg-surface px-2 text-sm;
+    @apply h-9 w-full min-w-0 rounded-md border border-edge bg-surface px-2 text-sm;
   }
 }

@@ -30,7 +30,7 @@ function Week({ data, group }: { data: Forecasts; group: Group }) {
         tabIndex={0}
         role="region"
         aria-label={`Forecast by ${group} and day`}
-        className="overflow-x-auto"
+        className="relative overflow-x-auto"
       >
         <table className="w-full border-separate border-spacing-0.5 text-sm">
           <caption className="sr-only">Forecast by {group} and day</caption>

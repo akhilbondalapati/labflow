@@ -58,27 +58,40 @@ export function readout(
 ) {
   return function Readout({ active, payload, label }: Partial<TooltipContentProps>) {
     const row = payload?.[0]?.payload as Row | undefined
-    if (!active || !row) return null
-    const extra = more?.(row)
+    const shown = active && row
+    const extra = shown ? more?.(row) : null
+    const values = shown
+      ? series.map(({ key, name, color }) => {
+          const value = row[key]
+          return { key, name, color, text: typeof value === 'number' ? format(value) : NONE }
+        })
+      : []
     return (
-      <div className="rounded-md border border-line bg-surface px-3 py-2 text-sm shadow-sm">
-        <p className="mb-1 text-muted">{title(String(label))}</p>
-        <ul className="space-y-0.5">
-          {series.map(({ key, name, color }) => {
-            const value = row[key]
-            return (
-              <li key={key} className="flex items-center gap-2">
-                <span aria-hidden className="h-0.5 w-3 rounded" style={{ backgroundColor: color }} />
-                <span className="font-semibold tabular-nums">
-                  {typeof value === 'number' ? format(value) : NONE}
-                </span>
-                <span className="text-muted">{name}</span>
-              </li>
-            )
-          })}
-        </ul>
-        {extra && <p className="mt-1 text-muted">{extra}</p>}
-      </div>
+      <>
+        {/* For screen readers. They only announce changes inside something that they already know, so
+            this must be there all the time, although the chart hides what is around it. */}
+        <p role="status" className="sr-only visible">
+          {shown &&
+            [title(String(label)), ...values.map(({ text, name }) => `${text} ${name}`), extra]
+              .filter(Boolean)
+              .join(', ')}
+        </p>
+        {shown && (
+          <div aria-hidden className="rounded-md border border-line bg-surface px-3 py-2 text-sm shadow-sm">
+            <p className="mb-1 text-muted">{title(String(label))}</p>
+            <ul className="space-y-0.5">
+              {values.map(({ key, name, color, text }) => (
+                <li key={key} className="flex items-center gap-2">
+                  <span className="h-0.5 w-3 rounded" style={{ backgroundColor: color }} />
+                  <span className="font-semibold tabular-nums">{text}</span>
+                  <span className="text-muted">{name}</span>
+                </li>
+              ))}
+            </ul>
+            {extra && <p className="mt-1 text-muted">{extra}</p>}
+          </div>
+        )}
+      </>
     )
   }
 }

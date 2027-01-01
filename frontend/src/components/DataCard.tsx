@@ -48,6 +48,8 @@ export function DataCard<T>(props: Props<T>) {
 
   return (
     <section
+      // Takes the focus from a button that disappears.
+      tabIndex={-1}
       aria-labelledby={heading}
       aria-busy={query.isPlaceholderData}
       className={`flex min-w-0 flex-col rounded-lg border border-line bg-surface p-4 sm:p-5 ${className}`}
@@ -75,7 +77,7 @@ export function DataCard<T>(props: Props<T>) {
           {ready && table && (
             <button
               type="button"
-              className="button aria-pressed:bg-accent-soft aria-pressed:text-accent"
+              className="button aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
               aria-pressed={asTable}
               aria-label={`${title} as a table`}
               onClick={() => {
