@@ -3,6 +3,9 @@
 Endpoints under `/api/v1`. All of them only read, except the upload. With the stack running, <http://127.0.0.1:8001/docs> lists
 every parameter and response field.
 
+The API only answers to the names in `LABFLOW_ALLOWED_HOSTS`, by default those of this computer. Others get 421
+([SECURITY.md](SECURITY.md)).
+
 | Endpoint | Answers |
 |---|---|
 | `/analytics/filters` | Which laboratories, departments and test categories exist, who offers them, and which days have data |
@@ -75,6 +78,7 @@ file is ingested. Ask for `/ingestion/jobs/{id}` to follow it.
 | 413 | Larger than the limit, 250 MB by default |
 | 415 | Another content type. [ADR 0015](adr/0015-upload-queue.md#what-a-request-may-do) explains why it matters |
 | 422 | Unknown ending, or a name that cannot be a file name |
+| 507 | The disk would have less than 1 GB left |
 
 ## What the metrics mean
 

@@ -41,6 +41,20 @@ def test_out_of_range_values_are_rejected(name: str, value: object) -> None:
         make_settings(UNREACHABLE_URL, **{name: value})
 
 
+def test_allowed_hosts_are_separated_by_commas(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LABFLOW_DATABASE_URL", UNREACHABLE_URL)
+    monkeypatch.setenv("LABFLOW_ALLOWED_HOSTS", "LabFlow.example, 10.0.0.7,[::1]")
+    assert Settings().allowed_hosts == {"labflow.example", "10.0.0.7", "[::1]"}
+
+
+@pytest.mark.parametrize(
+    "hosts", ["", "*", "a.example,", "https://a.example", "a.example:8001", "::1"]
+)
+def test_host_names_that_could_never_match_are_rejected(hosts: str) -> None:
+    with pytest.raises(ValidationError, match="allowed_hosts"):
+        make_settings(UNREACHABLE_URL, allowed_hosts=hosts)
+
+
 def test_version_matches_pyproject() -> None:
     pyproject = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text())
     assert pyproject["project"]["version"] == __version__

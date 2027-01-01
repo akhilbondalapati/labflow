@@ -51,7 +51,7 @@ export function IngestionSpeed({ query }: { query: BenchmarkQuery }) {
       controls={<Segmented label="Compare" options={PARTS} value={part} onChange={setPart} />}
       file={`ingestion-${part.replaceAll('_', '-')}`}
       table={(data) => ({
-        columns: ['', 'Records', 'Records per second', 'Slowest run', 'Fastest run', 'Python CPU seconds', 'PostgreSQL CPU seconds', 'Peak memory (MB)', 'Stored (MB)'],
+        columns: ['Run', 'Records', 'Records per second', 'Slowest run', 'Fastest run', 'Python CPU seconds', 'PostgreSQL CPU seconds', 'Peak memory (MB)', 'Stored (MB)'],
         rows: found(data).map((m) => [
           m.name, m.records, m.records_per_second, m.slowest, m.fastest, m.python_cpu_seconds,
           m.database_cpu_seconds, m.peak_memory_mb, m.stored_mb,

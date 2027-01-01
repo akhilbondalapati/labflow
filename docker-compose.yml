@@ -1,5 +1,10 @@
 name: ${COMPOSE_PROJECT_NAME:-labflow}
 
+# These programs run as ordinary users and need no special rights, now or later.
+x-confined: &confined
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
 services:
   db:
     image: postgres:18-alpine
@@ -29,6 +34,7 @@ services:
       context: ./backend
       # The page about performance shows them. They are outside the folder of the backend.
       additional_contexts: { results: ./benchmarks/results }
+    <<: *confined
     command: ["python", "-m", "app.migrate"]
     environment:
       LABFLOW_MIGRATION_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-labflow}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-labflow}
@@ -38,11 +44,13 @@ services:
 
   api:
     build: *backend
+    <<: *confined
     environment:
       LABFLOW_DATABASE_URL: *api-database
       LABFLOW_ENVIRONMENT: ${LABFLOW_ENVIRONMENT:-development}
       LABFLOW_LOG_LEVEL: ${LABFLOW_LOG_LEVEL:-INFO}
       LABFLOW_MAX_UPLOAD_MB: ${LABFLOW_MAX_UPLOAD_MB:-250}
+      LABFLOW_ALLOWED_HOSTS: ${LABFLOW_ALLOWED_HOSTS:-localhost,127.0.0.1,[::1]}
     volumes: ["uploads:/var/lib/labflow/uploads"]
     ports: ["127.0.0.1:${API_PORT:-8001}:8000"]
     depends_on:
@@ -56,6 +64,7 @@ services:
   # Ingests uploaded files, so that this does not slow down the API.
   worker:
     build: *backend
+    <<: *confined
     command: ["python", "-m", "app.worker"]
     environment:
       LABFLOW_DATABASE_URL: *api-database
@@ -74,6 +83,7 @@ services:
 
   web:
     build: ./frontend
+    <<: *confined
     ports: ["127.0.0.1:${WEB_PORT:-8081}:8080"]
     depends_on:
       api: { condition: service_healthy }

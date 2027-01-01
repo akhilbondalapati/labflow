@@ -116,7 +116,9 @@ def _read_csv(file: BinaryIO) -> Iterator[SourceRow]:
         raise SourceError(f"the header cannot be read: {header.problem}")
     columns = [name.strip() for name in _split(header.raw) or []]
     if repeated := sorted({name for name in columns if columns.count(name) > 1}):
-        raise SourceError(f"the header repeats columns: {', '.join(repeated)}")
+        # The names come from the file, and the message is stored and shown. So it must stay short.
+        names = ", ".join(name[:40] for name in repeated[:5])
+        raise SourceError(f"the header repeats columns: {names}")
     if missing := [f for f in FIELDS if f not in columns and f not in OPTIONAL_FIELDS]:
         raise SourceError(f"the header lacks columns: {', '.join(missing)}")
 

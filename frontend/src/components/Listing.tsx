@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 
 export interface Column {
   name: string
@@ -15,10 +15,11 @@ interface Props {
 /** A table for reading and following links. The first cell of each row names it. */
 export function Listing({ caption, columns, rows, more }: Props) {
   const side = (i: number) => (columns[i]?.numeric ? 'text-right tabular-nums' : 'text-left')
+  const [asked, setAsked] = useState(false)
   return (
     <>
       {/* Focusable, because a keyboard could not scroll it otherwise. */}
-      <div tabIndex={0} role="region" aria-label={caption} className="overflow-x-auto">
+      <div tabIndex={0} role="region" aria-label={caption} className="relative overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead>
@@ -53,16 +54,19 @@ export function Listing({ caption, columns, rows, more }: Props) {
           </tbody>
         </table>
       </div>
-      {more?.available && (
+      {/* It stays after the last page, because the focus is on it. */}
+      {more && (more.available || asked) && (
         <button
           type="button"
           className="button mt-3"
-          aria-disabled={more.loading}
+          aria-disabled={more.loading || !more.available}
           onClick={() => {
-            if (!more.loading) more.load()
+            if (more.loading || !more.available) return
+            setAsked(true)
+            more.load()
           }}
         >
-          {more.loading ? 'Loading' : 'Show more'}
+          {more.loading ? 'Loading' : more.available ? 'Show more' : 'Everything is shown'}
         </button>
       )}
     </>

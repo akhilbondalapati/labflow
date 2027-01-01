@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { PageTitle } from '../components/PageTitle'
 import { type Status, StatusBadge } from '../components/StatusBadge'
 import { useSystemStatus } from '../hooks/useSystemStatus'
 
@@ -39,15 +40,13 @@ export function SystemStatus() {
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <title>System status · LabFlow</title>
-          <h1 className="text-xl font-semibold">System status</h1>
-          <p className="mt-1 text-sm text-muted tabular-nums">
+        <PageTitle title="System status">
+          <span className="tabular-nums">
             {checkedAt > 0
               ? `Last checked ${new Date(checkedAt).toLocaleTimeString()}`
               : 'Running the first check'}
-          </p>
-        </div>
+          </span>
+        </PageTitle>
         <button
           type="button"
           // aria-disabled keeps keyboard focus on the button while a check runs.

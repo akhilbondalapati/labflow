@@ -87,7 +87,7 @@ export function Upload() {
           setOver(false)
         }}
         onDrop={onDrop}
-        className={`flex min-h-36 flex-1 flex-col items-center justify-center gap-3 rounded-md border border-dashed p-5 text-center text-sm ${over ? 'border-accent bg-accent-soft' : 'border-muted/50'}`}
+        className={`flex min-h-36 flex-1 flex-col items-center justify-center gap-3 rounded-md border border-dashed p-5 text-center text-sm ${over ? 'border-accent bg-accent-soft' : 'border-edge'}`}
       >
         <label className="button cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
           Choose files

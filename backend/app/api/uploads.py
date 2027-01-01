@@ -2,6 +2,7 @@
 API (docs/adr/0015-upload-queue.md)."""
 
 import hashlib
+import shutil
 import tempfile
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
@@ -27,6 +28,8 @@ from app.schemas.records import IngestionJob
 router = APIRouter(prefix="/ingestion/jobs", tags=["ingestion"])
 
 CONTENT_TYPE = "application/octet-stream"
+# PostgreSQL usually shares the disk, and stops when it is full.
+RESERVED_BYTES = 1_000_000_000
 
 
 class UploadQuery(BaseModel):
@@ -58,7 +61,8 @@ async def _receive(
     settings: Settings = request.app.state.settings
     limit = settings.max_upload_mb * 1_000_000
     too_large = HTTPException(413, f"A file may have at most {settings.max_upload_mb} MB.")
-    if int(request.headers.get("content-length", 0)) > limit:
+    announced = int(request.headers.get("content-length", limit))
+    if announced > limit:
         raise too_large
     try:
         source_format = detect_format(Path(query.name))
@@ -67,6 +71,8 @@ async def _receive(
 
     folder = settings.upload_dir
     folder.mkdir(parents=True, exist_ok=True)
+    if shutil.disk_usage(folder).free < announced + RESERVED_BYTES:
+        raise HTTPException(507, "There is not enough free disk space for this file.")
     digest, size = hashlib.sha256(), 0
     with tempfile.NamedTemporaryFile(prefix=RECEIVING, dir=folder, delete=False) as file:
         path = Path(file.name)
@@ -94,6 +100,7 @@ async def _receive(
         200: {"model": IngestionJob, "description": "Known already, so nothing will change"},
         413: {"model": ErrorResponse},
         415: {"model": ErrorResponse},
+        507: {"model": ErrorResponse},
     },
     openapi_extra={
         "requestBody": {

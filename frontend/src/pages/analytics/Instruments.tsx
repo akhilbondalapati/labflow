@@ -50,10 +50,10 @@ export function Instruments() {
             {sorted(data.items, order).map((i) => (
               <li
                 key={i.instrument}
-                className="grid break-inside-avoid grid-cols-[7.5rem_minmax(0,1fr)_3.5rem_5.5rem] items-center gap-2 py-1.5 text-sm"
+                className="grid break-inside-avoid grid-cols-[minmax(0,1fr)_3.5rem_5.5rem] items-center gap-2 py-1.5 text-sm sm:grid-cols-[7.5rem_minmax(0,1fr)_3.5rem_5.5rem]"
               >
                 <span>{i.instrument}</span>
-                <span aria-hidden className="h-2 rounded bg-heat-1">
+                <span aria-hidden className="order-last col-span-3 h-2 rounded bg-heat-1 sm:order-none sm:col-span-1">
                   <span
                     className="block h-2 rounded bg-series-1"
                     style={{ width: percent(i.utilization) }}

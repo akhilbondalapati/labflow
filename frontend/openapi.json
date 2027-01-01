@@ -2158,6 +2158,16 @@
               }
             },
             "description": "Unsupported Media Type"
+          },
+          "507": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Insufficient Storage"
           }
         },
         "requestBody": {

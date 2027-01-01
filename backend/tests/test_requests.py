@@ -10,6 +10,12 @@ from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
 from fastapi.testclient import TestClient
 
+from app.core.config import Settings
+from app.main import create_app
+from tests.conftest import UNREACHABLE_URL, make_settings
+
+DEFAULT_HOSTS = Settings.model_fields["allowed_hosts"].default
+
 
 @pytest.fixture
 def app(offline_app: FastAPI) -> FastAPI:
@@ -128,3 +134,58 @@ def test_openapi_documents_the_error_envelope(client: TestClient) -> None:
         "$ref": "#/components/schemas/ErrorResponse"
     }
     assert "HTTPValidationError" not in schema["components"]["schemas"]
+
+
+@pytest.mark.parametrize(
+    "host", ["localhost", "LOCALHOST:8001", "127.0.0.1:8001", "127.0.0.1:", "[::1]", "[::1]:8001"]
+)
+def test_this_computer_may_ask_under_all_its_names(host: str) -> None:
+    app = create_app(make_settings(UNREACHABLE_URL, allowed_hosts=DEFAULT_HOSTS))
+    with TestClient(app) as client:
+        assert client.get("/health", headers={"Host": host}).status_code == 200
+
+
+OTHER_HOSTS = ["evil.example", "evil.example:8001", "localhost.evil.example", "evil-localhost", "",
+               "127.0.0.1.evil.example", "localhost:8001@evil.example", "localhost:x", "[::1",
+               "10.0.0.7"]  # fmt: skip
+ANYTHING = [("GET", "/health"), ("GET", "/api/v1/samples"), ("GET", "/openapi.json"),
+            ("POST", "/api/v1/ingestion/jobs?name=a.csv"), ("GET", "/nope")]  # fmt: skip
+
+
+@pytest.mark.parametrize("host", OTHER_HOSTS)
+def test_requests_for_other_hosts_are_refused_before_anything_happens(
+    host: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """DNS rebinding: a name of somebody else's that points to this computer."""
+    app = create_app(make_settings(UNREACHABLE_URL, allowed_hosts=DEFAULT_HOSTS))
+    with TestClient(app) as client:
+        for method, path in ANYTHING:
+            response = client.request(method, path, headers={"Host": host})
+            # The database is not reachable, so 421 also shows that it was not asked.
+            assert response.status_code == 421
+            assert response.json()["error"]["code"] == "misdirected_request"
+            assert response.json()["error"]["request_id"] == response.headers["X-Request-ID"]
+    logged = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [entry["status"] for entry in logged if "status" in entry] == [421] * len(ANYTHING)
+
+
+def test_no_other_site_gets_permission(client: TestClient) -> None:
+    """Without these headers, browsers keep answers from other sites, and do not send uploads."""
+    origin = {"Origin": "https://evil.example"}
+    asked = {**origin, "Access-Control-Request-Method": "POST"}
+    asked["Access-Control-Request-Headers"] = "content-type"
+    for response in (
+        client.get("/health", headers=origin),
+        client.options("/api/v1/ingestion/jobs", headers=asked),
+    ):
+        assert not [name for name in response.headers if name.startswith("access-control")]
+    assert client.options("/api/v1/ingestion/jobs", headers=asked).status_code == 405
+
+
+@pytest.mark.parametrize(("environment", "status"), [("development", 200), ("production", 404)])
+def test_pages_with_scripts_from_elsewhere_are_only_for_development(
+    environment: str, status: int
+) -> None:
+    with TestClient(create_app(make_settings(UNREACHABLE_URL, environment=environment))) as client:
+        assert [client.get(path).status_code for path in ("/docs", "/redoc")] == [status] * 2
+        assert client.get("/openapi.json").status_code == 200

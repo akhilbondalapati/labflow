@@ -95,6 +95,7 @@ export function FilterBar({ options, instruments, data, dated }: Scope & { dated
   }
   const places = [filters.laboratory, filters.department, filters.instrument, filters.test_category]
   const chosen = places.filter(Boolean).length
+  const changed = chosen > 0 || (dated && filters.range !== '30')
 
   return (
     <div role="group" aria-label="Filters" className="rounded-lg border border-line bg-surface p-3">
@@ -123,11 +124,17 @@ export function FilterBar({ options, instruments, data, dated }: Scope & { dated
           >
             {chosen > 0 ? `Filters (${String(chosen)})` : 'Filters'}
           </button>
-          {(chosen > 0 || (dated && filters.range !== '30')) && (
-            <button type="button" className="button" onClick={reset}>
-              Reset
-            </button>
-          )}
+          <button
+            type="button"
+            className="button"
+            // Always there, because the focus would be lost if it disappeared when it is used.
+            aria-disabled={!changed}
+            onClick={() => {
+              if (changed) reset()
+            }}
+          >
+            Reset
+          </button>
         </div>
       </div>
       <div

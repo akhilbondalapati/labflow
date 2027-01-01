@@ -1,17 +1,40 @@
-import { Suspense } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { Suspense, useLayoutEffect, useRef } from 'react'
+import { NavigationType, NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
 
 import { hasFilters, PAGES } from '../pages/pages'
 import { Loading } from './Notice'
+
+export const CONTENT = 'content'
+
+/**
+ * A new page starts at its top, with the focus on its content. A browser does this by itself when it
+ * loads a page, but here only a part of the page is replaced.
+ */
+function useArrival() {
+  const { pathname } = useLocation()
+  const type = useNavigationType()
+  const content = useRef<HTMLElement>(null)
+  const shown = useRef(pathname)
+  // Before the title of the new page looks where the focus is.
+  useLayoutEffect(() => {
+    if (shown.current === pathname) return
+    shown.current = pathname
+    content.current?.focus({ preventScroll: true })
+    // Going back returns to where one was, which the browser takes care of.
+    if (type !== NavigationType.Pop) document.documentElement.scrollTop = 0
+  }, [pathname, type])
+  return content
+}
 
 export function AppShell() {
   const { pathname, search } = useLocation()
   // The filters come along from one page to the next.
   const kept = hasFilters(pathname) ? search : ''
+  const content = useArrival()
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
       <a
-        href="#content"
+        href={`#${CONTENT}`}
         className="sr-only z-20 rounded-md bg-surface px-3 py-2 focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
         Skip to content
@@ -28,7 +51,7 @@ export function AppShell() {
                 <NavLink
                   end={path === '/'}
                   to={{ pathname: path, search: hasFilters(path) ? kept : '' }}
-                  className="block rounded-md px-3 py-2 text-sm text-muted hover:bg-canvas hover:text-ink aria-[current=page]:bg-accent-soft aria-[current=page]:font-medium aria-[current=page]:text-accent"
+                  className="block rounded-md px-3 py-2 text-sm text-muted hover:bg-canvas hover:text-ink aria-[current=page]:bg-accent-soft aria-[current=page]:font-medium aria-[current=page]:text-accent forced-colors:aria-[current=page]:underline"
                 >
                   {name}
                 </NavLink>
@@ -38,7 +61,12 @@ export function AppShell() {
         </nav>
       </header>
       <div className="flex min-w-0 flex-1 flex-col">
-        <main id="content" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 outline-none sm:px-6">
+        <main
+          ref={content}
+          id={CONTENT}
+          tabIndex={-1}
+          className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 outline-none sm:px-6"
+        >
           <Suspense fallback={<Loading label="the page" className="h-96" />}>
             <Outlet />
           </Suspense>

@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -9,6 +10,7 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -189,6 +191,30 @@ def test_the_size_is_also_checked_without_an_announcement(client: TestClient, fo
     assert (status, body["error"]["message"]) == (413, "A file may have at most 1 MB.")
     assert files(folder) == []
     assert upload(client, (b"x" * 100_000 for _ in range(10)))[0] == 202
+
+
+def test_an_upload_must_leave_room_for_the_database(
+    client: TestClient, folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def free(size: int) -> None:
+        monkeypatch.setattr(shutil, "disk_usage", lambda _: SimpleNamespace(free=size))
+
+    needed = len(GOOD) + 1_000_000_000
+    free(needed - 1)
+    status, body = upload(client, GOOD)
+    assert (status, body["error"]["code"]) == (507, "insufficient_storage")
+    assert "disk space" in body["error"]["message"]
+    assert files(folder) == []
+    assert client.get(URL).json()["items"] == []
+    free(needed)
+    assert upload(client, GOOD)[0] == 202
+
+    # Without an announced size, it could be as large as the limit.
+    pieces = [b"another,", b"file\n"]
+    free(1_001_000_000 - 1)
+    assert upload(client, iter(pieces))[0] == 507
+    free(1_001_000_000)
+    assert upload(client, iter(pieces))[0] == 202
 
 
 def test_an_upload_that_breaks_off_leaves_nothing_behind(

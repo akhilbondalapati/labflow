@@ -1,8 +1,13 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down watch logs dev-api dev-worker dev-web migrate data data-week data-million ingest detect forecast types benchmark benchmark-indexes benchmark-ingestion benchmark-api benchmark-anomalies benchmark-forecasts charts check lint test test-unit build
+
+# A second stack with its own database and ports, for tests that change things. The tests know it by
+# this name as well (frontend/e2e/stack.ts).
+E2E := COMPOSE_PROJECT_NAME=labflow-e2e DB_PORT=5434 API_PORT=8002 WEB_PORT=8082 docker compose
+
+.PHONY: help setup up down watch logs dev-api dev-worker dev-web migrate data data-week data-million ingest detect forecast types benchmark benchmark-indexes benchmark-ingestion benchmark-api benchmark-anomalies benchmark-forecasts charts check lint test test-unit e2e audit build
 
 help: ## Show this help
-	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
+	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
 
 setup: ## Create .env and install all dependencies
 	@test -f .env || cp .env.example .env
@@ -93,7 +98,7 @@ benchmark-forecasts: ## Compare forecasting methods on ten datasets (about 3 min
 charts: ## Draw the charts of the documentation from the saved benchmark results
 	cd backend && PYTHONPATH=.:../benchmarks uv run python ../benchmarks/charts.py
 
-check: lint test build ## Run everything CI runs, except the container job
+check: lint test build ## Run everything CI runs, except what needs the full stack (`make e2e`) and `make audit`
 
 lint: ## Lint and type-check every project
 	cd backend && uv run ruff format --check . ../benchmarks && uv run ruff check . ../benchmarks && uv run mypy
@@ -108,6 +113,20 @@ test: ## Run all tests with coverage (starts the database)
 
 test-unit: ## Run only the backend tests that need no database
 	cd backend && uv run pytest -m "not integration"
+
+e2e: ## Test the whole system in a real browser, next to your own stack (about 3 minutes)
+	cd simulation && uv run python -m labsim --days 70 --laboratories 2 --out ../data/e2e --force
+	$(E2E) down --volumes
+	$(E2E) up --build --detach --wait
+	cd frontend && npx playwright install --only-shell chromium && npm run e2e
+	$(E2E) down --volumes --rmi local
+
+audit: ## Look up known vulnerabilities of all dependencies
+	cd frontend && npm audit
+	cd simulation && uv audit --locked --preview-features audit-command
+	# Pillow comes with matplotlib, which only draws the charts of the documentation. The flaw is in a
+	# function that LabFlow does not use. This fails again as soon as there is a fix to install.
+	cd backend && uv audit --locked --preview-features audit-command --ignore-until-fixed GHSA-rr9w-vmjp-9cg9
 
 build: ## Build the production frontend bundle
 	cd frontend && npm run build

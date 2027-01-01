@@ -4,13 +4,13 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 
 ## Current state
 
-- **Finished:** Sessions 1 to 13: foundation, data generator, database schema, ingestion with
+- **Finished:** Sessions 1 to 14: foundation, data generator, database schema, ingestion with
   validation, bulk loading and benchmarks, analytics API, statistical anomaly detection
   and its evaluation, workload forecasting, API performance, all pages of the interface, uploads,
-  large-scale benchmarks with charts
-- **Next:** Session 14, end-to-end tests, accessibility and security, [issue 11](https://github.com/akhilbondalapati/labflow/issues/11).
+  large-scale benchmarks with charts, end-to-end tests, accessibility and a security review
+- **Next:** Session 15, portfolio documentation, [issue 12](https://github.com/akhilbondalapati/labflow/issues/12).
   Not started, needs Akhil's go-ahead.
-- **Branch:** `feat/benchmarks`, with a pull request into `main`. Start Session 14
+- **Branch:** `feat/end-to-end-tests`, with a pull request into `main`. Start Session 15
   from `main` once it is merged.
 
 ## Roadmap
@@ -30,8 +30,8 @@ Read this first in every session. The full specification is in [SPEC.md](SPEC.md
 | 11 | Operations and analytics pages | [9](https://github.com/akhilbondalapati/labflow/issues/9) | Done |
 | 12 | Ingestion, anomaly and forecast pages | [9](https://github.com/akhilbondalapati/labflow/issues/9) | Done |
 | 13 | Large-scale benchmarks, system performance page | [10](https://github.com/akhilbondalapati/labflow/issues/10) | Done |
-| 14 | End-to-end tests, accessibility, security | [11](https://github.com/akhilbondalapati/labflow/issues/11) | Next |
-| 15 | Portfolio documentation | [12](https://github.com/akhilbondalapati/labflow/issues/12) | |
+| 14 | End-to-end tests, accessibility, security | [11](https://github.com/akhilbondalapati/labflow/issues/11) | Done |
+| 15 | Portfolio documentation | [12](https://github.com/akhilbondalapati/labflow/issues/12) | Next |
 
 ## Performance targets
 
@@ -53,23 +53,21 @@ database access, TypeScript 6 with ESLint, a separate simulator project, guarded
 columns, a BRIN index for time ranges, a catalog that records cannot extend, COPY with
 resumable runs, metrics calculated on request, one statistical test for each kind of
 anomaly, no Isolation Forest, one simple forecast for every place, totals per day kept by
-triggers, filters in the address, uploads that wait in PostgreSQL for a worker, and benchmark
-results as files in the repository.
+triggers, filters in the address, uploads that wait in PostgreSQL for a worker, benchmark
+results as files in the repository, and a check of the host name instead of a login.
 
 Additions to the specification:
 
 - **mypy in strict mode**, because Ruff does not check types.
-- **Vitest** for component tests now. Playwright follows in Session 14, when there are
-  workflows to test end to end.
+- **Vitest** for component tests, and Playwright for the whole system.
 - **GitHub Actions pinned to commit hashes**, because a tag can be moved.
 
 Proposals for later sessions, not decided yet:
 
 - **Answers about a full year** take 0.25 s for the overview and turnaround times, and over a second
   with ten clients. If the dashboard offers years, remember answers until the next ingestion.
-- **Session 14, security:** the API accepts uploads without a login. It is only reachable from the same computer
-  and refuses what other sites can make a browser send, but it does not check the `Host` header, so DNS
-  rebinding is still possible.
+- **Dependencies:** Dependabot could suggest updates by itself. It would open pull requests regularly, so this is
+  Akhil's decision.
 - **Detectors:** the workload detector could compare itself with a z-score, which raised fewer false
   alarms, and queue alerts could need a second reason. Either needs new evaluation seeds, because
   101 to 110 have been seen.
@@ -80,13 +78,14 @@ Proposals for later sessions, not decided yet:
 
 - Branches are `feat/...`, `fix/...`, `perf/...` or `docs/...`, merged by pull request.
 - Commits follow Conventional Commits. Each one is a working change.
-- Run `make check` before pushing. Integration tests fail, rather than skip, without a
+- Run `make check` before pushing, and `make e2e` after changing the interface, containers or nginx. Integration tests fail, rather than skip, without a
   database.
 
 ## Known limitations
 
 - The API has no authentication. All ports are bound to loopback, so do not expose the stack
-  to a network.
+  to a network. [SECURITY.md](docs/SECURITY.md) lists the accepted risks.
+- Nobody has tried the interface with a screen reader, and only Chromium is tested.
 - Rows can only be deleted by the database owner. That is deliberate, but it means there is no
   retention or cleanup feature.
 - The worker analyses with the default settings. If it stops between ingestion and analysis, run `make detect`
@@ -102,6 +101,26 @@ Proposals for later sessions, not decided yet:
   end is small. The operations page therefore shows it by the hour.
 
 ## Session log
+
+### Session 14, 2027-01-01
+
+Added 48 end-to-end tests (`make e2e`), which run in a real browser against a second stack with an empty database, also in
+CI. They compare an upload with the answer key, and stop the database, the API and the worker for real. `make audit` looks
+up known vulnerabilities. [SECURITY.md](docs/SECURITY.md) has the findings of the security review.
+
+Decided here (ADR 0017): the API only answers to allowed host names, because DNS rebinding let any website read and upload.
+A test does this with a real browser.
+
+Found by using the keyboard, not by the scanner: axe found one of twelve accessibility problems. After a click on a link, the
+page stayed scrolled down and the focus stayed in the menu. Three buttons lost the focus when they were used, and values that
+were read from a chart were never announced. The first attempt at announcing them did not work either, because the chart
+library hides its readout, and a test showed that. Two pages were too wide at 400% zoom.
+
+A full disk would have stopped PostgreSQL, so uploads now leave 1 GB free.
+
+37 bugs were planted one at a time. The tests caught 34. One had no effect, because Chromium restores the position after
+going back by itself, and one was covered by another rule, so the redundant one was removed. The third did not
+repeat the original defect, and was caught once it did.
 
 ### Session 13, 2026-12-31
 
