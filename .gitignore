@@ -18,6 +18,7 @@ htmlcov/
 node_modules/
 dist/
 coverage/
+playwright-report/
 *.tsbuildinfo
 
 # Generated data, model caches and database volumes (never committed)
