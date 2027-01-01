@@ -1,4 +1,4 @@
-"""Request correlation, access logging and the last-resort error response."""
+"""Request correlation, access logging, the last-resort error response and the host check."""
 
 import logging
 import re
@@ -17,7 +17,32 @@ logger = logging.getLogger("labflow.request")
 API_PREFIX = "/api/v1"
 REQUEST_ID_HEADER = "X-Request-ID"
 _VALID_REQUEST_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
+_PORT = re.compile(r":\d*$")
 _PROBE_PATHS = frozenset({"/health", "/ready"})
+
+
+class AllowedHostsMiddleware:
+    """Refuse requests that were meant for another host.
+
+    The owner of a domain can let its name point to 127.0.0.1. A page of that domain, open in a
+    browser on this computer, could then read and send anything here, and the browser would take it
+    for a conversation within one site. Only the Host header shows the difference.
+    """
+
+    def __init__(self, app: ASGIApp, allowed: frozenset[str]) -> None:
+        self.app = app
+        self.allowed = allowed
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "lifespan":
+            await self.app(scope, receive, send)
+            return
+        host = _PORT.sub("", Headers(scope=scope).get("host", "").lower())
+        if host in self.allowed:
+            await self.app(scope, receive, send)
+            return
+        message = "This host name is not allowed. LABFLOW_ALLOWED_HOSTS lists those that are."
+        await error_response(421, "misdirected_request", message)(scope, receive, send)
 
 
 class RequestContextMiddleware:

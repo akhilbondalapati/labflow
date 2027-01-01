@@ -27,7 +27,12 @@ SIMULATION = Path(__file__).parents[2] / "simulation"
 
 def make_settings(database_url: str, **overrides: object) -> Settings:
     return Settings.model_validate(
-        {"environment": "test", "database_url": database_url, **overrides}
+        {
+            "environment": "test",
+            "database_url": database_url,
+            "allowed_hosts": "testserver",  # what the test client calls itself
+            **overrides,
+        }
     )
 
 

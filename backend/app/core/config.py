@@ -3,11 +3,18 @@
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import Field, PostgresDsn, UrlConstraints
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import BeforeValidator, Field, PostgresDsn, StringConstraints, UrlConstraints
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # Only psycopg 3 is accepted: the ingestion pipeline relies on its COPY support.
 DatabaseUrl = Annotated[PostgresDsn, UrlConstraints(allowed_schemes=["postgresql+psycopg"])]
+
+# As in an address, without scheme and port. IPv6 addresses stand in brackets.
+HostName = Annotated[str, StringConstraints(pattern=r"^([a-z0-9.-]+|\[[0-9a-f:]+\])$")]
+
+
+def _split(names: object) -> object:
+    return [name.strip().lower() for name in names.split(",")] if isinstance(names, str) else names
 
 
 class Settings(BaseSettings):
@@ -18,6 +25,12 @@ class Settings(BaseSettings):
 
     environment: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+
+    # The names under which the API may be addressed, separated by commas. Nobody has to log in, so
+    # this keeps pages of other sites out (docs/SECURITY.md).
+    allowed_hosts: Annotated[frozenset[HostName], NoDecode, BeforeValidator(_split)] = frozenset(
+        {"localhost", "127.0.0.1", "[::1]"}
+    )
 
     # No default: a missing database URL must stop the process at startup.
     database_url: DatabaseUrl = Field(repr=False)

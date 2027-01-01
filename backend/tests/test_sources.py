@@ -81,6 +81,13 @@ def test_a_file_with_an_unusable_header_is_refused(header: str | bytes, message:
         read(header)
 
 
+def test_a_header_cannot_make_the_message_long() -> None:
+    names = ",".join(f"{i}{'x' * 1000}" for i in range(10))
+    with pytest.raises(SourceError, match=r"repeats columns: 0x+, 1x") as error:
+        read(f"{names},{names}")
+    assert len(str(error.value)) < 300
+
+
 @pytest.mark.parametrize("bad", [csv_line("X", -3), csv_line("X", 1), '"X' + csv_line("")])
 def test_a_damaged_csv_row_does_not_affect_its_neighbours(bad: str) -> None:
     rows = read(f"{HEADER}\n{csv_line('A')}\n{bad}\n{csv_line('B')}\n")
