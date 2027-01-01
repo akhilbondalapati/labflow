@@ -29,6 +29,21 @@ and says nothing about how well it would work in a real laboratory.
 Long turnaround has two causes, so there are two detectors: `queue_length` covers the waiting and
 `turnaround_time` the test itself.
 
+## Steps
+
+```mermaid
+flowchart LR
+    stored[("Results and<br/>rejected rows")] --> read["Read<br/>one snapshot, as arrays"]
+    read --> score["Score<br/>8 detectors, every place and hour,<br/>against its own past"]
+    score --> chance{"Not chance?<br/>score ≥ threshold"}
+    chance -->|yes| matters{"Does it matter?<br/>effect ≥ smallest"}
+    matters -->|yes| join["Join hours<br/>to one alert"]
+    join --> explain["Explain<br/>in a sentence"]
+    explain --> alerts[("detected_anomalies")]
+    key[("Answer key of<br/>the simulator")] -.->|"evaluation only"| evaluate["Precision, recall, F1"]
+    alerts -.-> evaluate
+```
+
 ## When an alert is raised
 
 Two conditions must hold:

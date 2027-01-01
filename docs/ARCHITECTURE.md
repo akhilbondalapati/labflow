@@ -1,7 +1,16 @@
 # Architecture
 
-This page describes what exists today. Planned components are listed in
-[DEVELOPMENT.md](../DEVELOPMENT.md) and are added here when they are built.
+How the parts of LabFlow are connected, and why. The [README](../README.md#how-it-works) has the way of the data on one
+picture. This page starts with the processes, and each part has a guide with details:
+
+| Picture of | In |
+|---|---|
+| The way of the data, from file to page | [README](../README.md#how-it-works) |
+| Processes, synthetic data, one request | This page |
+| Steps of ingestion, and uploads | [INGESTION.md](INGESTION.md#steps) |
+| Tables and their relations | [DATABASE.md](DATABASE.md#tables) |
+| Steps of anomaly detection | [ANOMALY_DETECTION.md](ANOMALY_DETECTION.md#steps) |
+| Steps of a forecast | [FORECASTING.md](FORECASTING.md#the-method) |
 
 ## Overview
 
@@ -154,3 +163,18 @@ Settings come from `LABFLOW_*` environment variables and are validated at startu
 ([config.py](../backend/app/core/config.py)). The database URL has no default, so a
 misconfigured service stops at once. Passwords are kept out of validation errors and logs,
 and tests check both.
+
+## If it had to grow
+
+Nothing here is built, and no measurement asks for it yet. This is the order in which limits would appear:
+
+1. **Questions about long periods** are the first thing that is too slow today. Answers could be remembered until the next
+   ingestion, because nothing changes in between.
+2. **More requests.** The API keeps nothing that matters in memory, so several processes could run behind nginx. Only the response
+   times on the performance page would then belong to one of them. A read replica could take the analytics.
+3. **More rows per second.** One ingestion runs at a time, because two could accept the same record, and the daily totals rely on
+   it too. Ingesting laboratories in parallel would need a lock for each laboratory and another look at both.
+4. **Tens of millions of rows.** Partitioning by time would help, but `source_record_id` could then no longer be unique on its
+   own ([DATABASE.md](DATABASE.md#partitioning)). Detection reads everything each time and would have to read only the last weeks.
+5. **Several servers.** Uploads are passed on through a shared folder, which would become object storage. A login and TLS come before
+   any of this.
